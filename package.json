@@ -1,7 +1,7 @@
 {
   "name": "orca-word",
   "private": true,
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "A native Word document editor plugin for Orca.",
   "license": "Apache-2.0",
   "author": "Kevin-ssss",

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.1 — 2026-11-29
+
+- Unified the header/footer hover hint with the neutral menu and tooltip
+  surface.
+- Localized the header/footer hover hint text for the Chinese UI.
+
 ## 2.0.0 — 2026-11-29
 
 - Rebuilt the editor around `@docx-editor.dev/core` and React with a Word-style

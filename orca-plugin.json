@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "word",
   "name": "Orca Word",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "在 Orca 原生编辑器标签页里查看和编辑 Word 文档；.doc 由本机 LibreOffice 兼容转换，支持 PDF 导出。",
   "engines": { "orca": ">=1.4.248" },
   "execution": "trusted-worker",
