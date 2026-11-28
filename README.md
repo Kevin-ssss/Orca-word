@@ -143,7 +143,7 @@ flowchart LR
 
 ```bash
 pnpm install
-orca plugin types .  # 新克隆或依赖更新后生成 .orca/types（已 gitignore）
+orca plugin types .  # 更新 Orca SDK 类型；仓库已包含 types/ 快照
 pnpm build           # Vite 构建 web/
 pnpm typecheck       # TypeScript
 pnpm smoke           # Windows + LibreOffice 下运行 worker 冒烟
@@ -152,7 +152,7 @@ pnpm run pack        # 导出 dist-plugin/
 pnpm run archive     # 生成 release/orca-word-2.0.0.zip
 ```
 
-CI 在 Linux 上执行构建、打包和发布包检查。`pnpm typecheck` 依赖 Orca 桌面端生成的 API 类型，因此不在 CI 中执行；贡献前请在装有 Orca 的机器上运行。
+CI 在 Linux 上执行 TypeScript 检查、构建、打包和发布包检查。`types/` 是 Orca 插件 API 的类型快照，CI 不依赖 Orca 桌面端。
 
 目录：
 
@@ -171,6 +171,7 @@ src/
   native/           session、字体、设置、主题、DOCX 工具
   ui/               状态栏、提示、加载、视图设置、IME 焦点桥
   theme.css         Orca 变量映射与外壳样式
+types/              Orca 插件 API 类型快照
 test/fixtures/      冒烟文档
 ```
 

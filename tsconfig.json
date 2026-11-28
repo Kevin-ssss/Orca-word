@@ -1,5 +1,4 @@
 {
-  "extends": "./.orca/types/tsconfig.json",
   "compilerOptions": {
     "target": "ES2022",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
@@ -7,7 +6,15 @@
     "moduleResolution": "bundler",
     "jsx": "react-jsx",
     "jsxImportSource": "react",
-    "types": ["orca", "orca-host", "orca-frame", "orca-worker", "orca-services", "orca-testing"],
+    "typeRoots": ["./types"],
+    "types": [
+      "orca",
+      "orca-host",
+      "orca-frame",
+      "orca-worker",
+      "orca-services",
+      "orca-testing"
+    ],
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
