@@ -1,0 +1,124 @@
+{
+  "manifestVersion": 2,
+  "id": "word",
+  "name": "Orca Word",
+  "version": "2.0.0",
+  "description": "在 Orca 原生编辑器标签页里查看和编辑 Word 文档；.doc 由本机 LibreOffice 兼容转换，支持 PDF 导出。",
+  "engines": { "orca": ">=1.4.248" },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "main.mjs",
+  "capabilities": [
+    { "kind": "settings:own" },
+    { "kind": "storage:own" }
+  ],
+  "contributes": {
+    "customEditors": [
+      {
+        "id": "word",
+        "title": "Word",
+        "extensions": [".docx", ".docm", ".dotx", ".doc"],
+        "entry": "web/index.html",
+        "priority": "default",
+        "contentKind": "bytes",
+        "frame": "isolated"
+      }
+    ],
+    "newFiles": [
+      { "id": "docx", "title": "Word 文档", "extension": ".docx" }
+    ],
+    "settings": [
+      {
+        "key": "theme",
+        "title": "主题",
+        "description": "跟随 Orca 的浅色或深色主题，或固定其中一种。",
+        "type": "string",
+        "enum": ["auto", "light", "dark"],
+        "enumLabels": ["跟随 Orca", "浅色", "深色"],
+        "default": "auto"
+      },
+      {
+        "key": "paper",
+        "title": "纸张颜色",
+        "description": "深色主题下文档页面保持 Word 原色，或使用暖色、暗色纸张预览。",
+        "type": "string",
+        "enum": ["document", "warm", "dark"],
+        "enumLabels": ["文档原色", "暖色纸张", "暗色纸张"],
+        "default": "document"
+      },
+      {
+        "key": "density",
+        "title": "工具栏密度",
+        "description": "舒适模式适合触控板，紧凑模式适合小窗口。",
+        "type": "string",
+        "enum": ["comfortable", "compact"],
+        "enumLabels": ["舒适", "紧凑"],
+        "default": "comfortable"
+      },
+      {
+        "key": "showMenuBar",
+        "title": "显示菜单栏",
+        "description": "在工具栏上方显示 File / Format / Insert 菜单。",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "key": "showRuler",
+        "title": "显示标尺",
+        "description": "在页面上方显示水平标尺。",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "key": "zoom",
+        "title": "默认缩放（%）",
+        "description": "窗口足够宽时使用的显示比例；变窄时自动缩小。",
+        "type": "number",
+        "minimum": 60,
+        "maximum": 200,
+        "default": 120
+      },
+      {
+        "key": "defaultDocumentFont",
+        "title": "新建文档默认字体",
+        "description": "只影响新建文档，已有文档保留自己的字体。",
+        "type": "string",
+        "maxLength": 64,
+        "default": "等线"
+      },
+      {
+        "key": "loadSystemFontBytes",
+        "title": "加载系统字体字节",
+        "description": "自动时按文档实际使用的字体读取系统字体，保证分页与 Word 一致；从不时使用估算分页。",
+        "type": "string",
+        "enum": ["auto", "always", "never"],
+        "enumLabels": ["自动", "始终", "从不"],
+        "default": "auto"
+      },
+      {
+        "key": "fontByteLimitMB",
+        "title": "字体字节上限（MB）",
+        "description": "单次文档加载的系统字体字节总量上限。",
+        "type": "number",
+        "minimum": 8,
+        "maximum": 128,
+        "default": 48
+      },
+      {
+        "key": "libreOfficePath",
+        "title": "LibreOffice 路径",
+        "description": "留空时自动检测 soffice.exe；自定义安装时填写完整路径。",
+        "type": "string",
+        "maxLength": 512,
+        "default": ""
+      },
+      {
+        "key": "legacyDoc",
+        "title": "启用 .doc 兼容转换",
+        "description": "使用本机 LibreOffice 打开和保存 Word 97-2003 文档。",
+        "type": "boolean",
+        "default": true
+      }
+    ]
+  }
+}

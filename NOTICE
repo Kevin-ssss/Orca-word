@@ -1,0 +1,8 @@
+Orca Word
+Copyright 2026 Kevin-ssss
+
+This product includes software developed by the docx-editor.dev project
+(https://github.com/eigenpal/docx-editor), licensed under the Apache License 2.0.
+
+The bundled HarfBuzz WebAssembly build is distributed under the MIT license.
+See THIRD_PARTY_NOTICES.md and the licenses/ directory for details.

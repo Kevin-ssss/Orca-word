@@ -1,0 +1,14 @@
+# Changelog
+
+## 2.0.0 — 2026-11-29
+
+- Rebuilt the editor around `@docx-editor.dev/core` and React with a Word-style
+  ribbon, light/dark themes and a compact density mode.
+- Added byte-backed Orca document sessions, autosave, conflict handling, PDF
+  export and legacy `.doc` conversion through LibreOffice.
+- Added Windows system-font resolution for Word-accurate layout, with an
+  IndexedDB cache and chunked worker transfer.
+- Added the isolated-frame IME focus bridge so Chinese input works inside
+  Orca's sandboxed webview.
+- Added bilingual project documentation, third-party notices, Apache-2.0
+  licensing and a clean GitHub release package.

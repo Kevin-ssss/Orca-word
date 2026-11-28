@@ -1,0 +1,51 @@
+{
+  "name": "orca-word",
+  "private": true,
+  "version": "2.0.0",
+  "description": "A native Word document editor plugin for Orca.",
+  "license": "Apache-2.0",
+  "author": "Kevin-ssss",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Kevin-ssss/Orca-word.git"
+  },
+  "homepage": "https://github.com/Kevin-ssss/Orca-word#readme",
+  "bugs": {
+    "url": "https://github.com/Kevin-ssss/Orca-word/issues"
+  },
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "keywords": [
+    "orca",
+    "plugin",
+    "docx",
+    "word",
+    "document-editor"
+  ],
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "smoke": "node scripts/smoke.mjs",
+    "test": "orca plugin test .",
+    "pack": "node scripts/pack.mjs",
+    "archive": "node scripts/archive.mjs"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.0"
+  },
+  "dependencies": {
+    "@docx-editor.dev/core": "2.21.0",
+    "@docx-editor.dev/i18n": "2.21.0",
+    "@docx-editor.dev/react": "2.21.0",
+    "fflate": "^0.8.3",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0"
+  }
+}

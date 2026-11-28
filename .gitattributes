@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.docx binary
+*.docm binary
+*.dotx binary
+*.png binary
+*.wasm binary
+pnpm-lock.yaml text eol=lf

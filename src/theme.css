@@ -1,0 +1,1075 @@
+/* Orca Word chrome.
+   Surfaces and text come from Orca's frame tokens. The editor ribbon follows
+   Word's theme hierarchy: a neutral ribbon, raised fields, one accent for
+   focus and selection, and a document page that keeps its own colours unless
+   the paper setting says otherwise. */
+
+:root {
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--orca-background, #fff);
+  color: var(--orca-foreground, #0a0a0a);
+  font-family: var(--orca-font-sans, system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif);
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+}
+
+.word-shell {
+  --word-bg: var(--orca-background, #fff);
+  --word-surface: var(--orca-card, #fff);
+  --word-fg: var(--orca-foreground, #0a0a0a);
+  --word-muted: var(--orca-muted, #f5f5f5);
+  --word-muted-fg: var(--orca-muted-foreground, #737373);
+  --word-border: var(--orca-border, #e5e5e5);
+  --word-font: var(--orca-font-sans, system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif);
+
+  /* Word's chrome palette. These are semantic slots, not document colours:
+     ribbon, raised fields, menus, dividers, icons and one accent. */
+  --word-ribbon-bg: #f3f2f1;
+  --word-tab-bg: #f3f2f1;
+  --word-status-bg: #f3f2f1;
+  --word-canvas: #e9e9e9;
+  --word-field-bg: #fff;
+  --word-field-border: #c8c6c4;
+  --word-field-hover: #f5f5f5;
+  --word-menu-bg: #fff;
+  --word-menu-border: #e0e0e0;
+  --word-control-hover: #e5e3e1;
+  --word-control-active: #d6d4d2;
+  --word-control-pressed: #c8c6c4;
+  --word-ribbon-fg: #242424;
+  --word-ribbon-muted: #616161;
+  --word-ribbon-icon: #424242;
+  --word-divider: #dedcd9;
+
+  /* Word's Fluent accent: #0f6cbd on light, #479ef5 on dark. */
+  --word-accent: #0f6cbd;
+  --word-accent-hover: #115ea3;
+  --word-accent-fg: #fff;
+  --word-accent-soft: #e5f1fb;
+  --word-selection: rgb(15 108 189 / 0.28);
+
+  --word-danger: #d13438;
+  --word-warn: #9d5d00;
+  --word-success: #107c10;
+  --word-shadow: 0 10px 28px rgb(0 0 0 / 0.16), 0 2px 8px rgb(0 0 0 / 0.08);
+  --word-toolbar-height: 40px;
+  --word-menubar-height: 30px;
+  --word-control-height: 28px;
+  --word-font-size: 13px;
+
+  display: flex;
+  height: 100dvh;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--word-bg);
+  color: var(--word-fg);
+  font-family: var(--word-font);
+  font-size: var(--word-font-size);
+}
+
+.word-shell[data-color-mode="dark"] {
+  color-scheme: dark;
+
+  --word-ribbon-bg: #262626;
+  --word-tab-bg: #292929;
+  --word-status-bg: #141414;
+  --word-canvas: #0a0a0a;
+  --word-field-bg: #2d2d2d;
+  --word-field-border: #5c5c5c;
+  --word-field-hover: #333333;
+  --word-menu-bg: #292929;
+  --word-menu-border: #3d3d3d;
+  --word-control-hover: #333333;
+  --word-control-active: #3d3d3d;
+  --word-control-pressed: #454545;
+  --word-ribbon-fg: #ffffff;
+  --word-ribbon-muted: #adadad;
+  --word-ribbon-icon: #d6d6d6;
+  --word-divider: #3d3d3d;
+  --word-accent: #479ef5;
+  --word-accent-hover: #62abf5;
+  --word-accent-fg: #fff;
+  --word-accent-soft: #0a2e4a;
+  --word-selection: rgb(71 158 245 / 0.32);
+  --word-danger: #ff6568;
+  --word-warn: #e0a044;
+  --word-success: #54b054;
+  --word-shadow: 0 14px 36px rgb(0 0 0 / 0.5), 0 2px 10px rgb(0 0 0 / 0.32);
+}
+
+.word-shell[data-color-mode="light"] {
+  color-scheme: light;
+}
+
+/* Explicit overrides. Auto mode above inherits Orca's current theme. */
+.word-shell[data-theme-mode="light"] {
+  --word-bg: #fff;
+  --word-surface: #fff;
+  --word-fg: #0a0a0a;
+  --word-muted: #f5f5f5;
+  --word-muted-fg: #737373;
+  --word-border: #e5e5e5;
+}
+
+.word-shell[data-theme-mode="dark"] {
+  --word-bg: #0a0a0a;
+  --word-surface: #171717;
+  --word-fg: #fafafa;
+  --word-muted: #262626;
+  --word-muted-fg: #a1a1a1;
+  --word-border: rgb(255 255 255 / 0.08);
+}
+
+.word-shell[data-density="compact"] {
+  --word-toolbar-height: 34px;
+  --word-menubar-height: 26px;
+  --word-control-height: 24px;
+  --word-font-size: 12px;
+}
+
+/* Orca's isolated webview only creates its native IME context for a real
+   editable element. This bridge takes one native focus, then hands focus back
+   to the engine surface; it is never visible or interactive. */
+.word-ime-bridge {
+  position: fixed;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  opacity: 0;
+  pointer-events: none;
+  resize: none;
+}
+
+.word-main {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+
+/* ---------- document editor ---------- */
+
+.word-editor {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--word-canvas);
+}
+
+/* Map the engine's chrome tokens onto the Word palette. The selector must
+   outrank the engine's own `.docx-editor` declarations; otherwise its light
+   defaults win and the toolbar paints dark text on the dark ribbon. */
+.word-shell .docx-editor {
+  --doc-bg: var(--word-canvas);
+  --doc-bg-subtle: var(--word-field-hover);
+  --doc-bg-hover: var(--word-control-hover);
+  --doc-bg-input: var(--word-field-bg);
+  --doc-surface: var(--word-menu-bg);
+  --doc-surface-hover: var(--word-field-hover);
+  --doc-surface-muted: var(--word-field-bg);
+  --doc-card: var(--word-menu-bg);
+  --doc-card-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 2px 6px rgb(0 0 0 / 0.06);
+  --doc-card-shadow-strong: var(--word-shadow);
+  --doc-primary: var(--word-accent);
+  --doc-on-primary: var(--word-accent-fg);
+  --doc-primary-hover: var(--word-accent-hover);
+  --doc-primary-light: var(--word-accent-soft);
+  --doc-accent: var(--word-accent);
+  --doc-accent-bg: var(--word-accent-soft);
+  --doc-toggle-active-bg: var(--word-control-active);
+  --doc-toggle-active-fg: var(--word-ribbon-fg);
+  --doc-text: var(--word-ribbon-fg);
+  --doc-text-muted: var(--word-ribbon-muted);
+  --doc-text-subtle: var(--word-ribbon-muted);
+  --doc-text-placeholder: var(--word-ribbon-muted);
+  --doc-border: var(--word-divider);
+  --doc-border-light: var(--word-divider);
+  --doc-border-strong: var(--word-field-border);
+  --doc-border-dark: var(--word-field-border);
+  --doc-border-input: var(--word-field-border);
+  --doc-focus-ring: var(--word-accent);
+  --doc-caret: #111;
+  --doc-caret-contrast: #fff;
+  --doc-link: var(--word-accent);
+  --doc-popover-bg: var(--word-menu-bg);
+  --doc-popover-fg: var(--word-ribbon-fg);
+  --doc-overlay: rgb(0 0 0 / 0.32);
+  --doc-scrollbar-track: transparent;
+  --doc-scrollbar-thumb: var(--word-divider);
+  --doc-scrollbar-thumb-hover: var(--word-ribbon-muted);
+  --doc-danger: var(--word-danger);
+  --doc-destructive: var(--word-danger);
+  --doc-error: var(--word-danger);
+  --doc-error-bg: color-mix(in srgb, var(--word-danger) 12%, transparent);
+  --doc-destructive-hover-bg: color-mix(in srgb, var(--word-danger) 18%, transparent);
+  --doc-success: var(--word-success);
+  --doc-success-bg: color-mix(in srgb, var(--word-success) 12%, transparent);
+  --doc-warning: var(--word-warn);
+  --doc-warning-bg: color-mix(in srgb, var(--word-warn) 14%, transparent);
+  --doc-warning-text: var(--word-warn);
+  --doc-font-ui: var(--word-font);
+  --doc-dialog-font-family: var(--word-font);
+  --doc-page-bg: #fff;
+  --doc-page-bg-rendered: #fff;
+  --doc-page-text: #000;
+  --doc-page-gap: var(--word-canvas);
+  --doc-hf-dim-opacity: 0.55;
+  --doc-selection: var(--word-selection);
+  --doc-cell-selection: color-mix(in srgb, var(--word-accent) 22%, transparent);
+}
+
+/* The document keeps Word's own colours by default. Only the paper setting
+   changes the sheet, never the Orca theme. */
+.word-shell[data-paper="warm"] .word-editor .docx-editor {
+  --doc-page-bg: #fbf7ee;
+  --doc-page-bg-rendered: #fbf7ee;
+  --doc-page-text: #1a1510;
+  --doc-caret: #1a1510;
+  --doc-selection: rgb(15 108 189 / 0.26);
+}
+
+.word-shell[data-paper="dark"] .word-editor .docx-editor {
+  --doc-page-bg: #262626;
+  --doc-page-bg-rendered: #262626;
+  --doc-page-text: #000;
+  --doc-caret: #e8e8e8;
+  --doc-caret-contrast: #111;
+  --doc-link: #479ef5;
+  --doc-selection: rgb(71 158 245 / 0.34);
+  --doc-cell-selection: rgb(71 158 245 / 0.26);
+}
+
+.word-shell[data-paper="dark"] .word-editor .docx-page-content {
+  filter: invert(1) hue-rotate(180deg) contrast(0.92);
+}
+
+.word-shell[data-paper="dark"] .word-editor .docx-page-content [data-highlight] {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+.word-shell[data-paper="dark"] .word-editor .docx-page-content :is([data-no-color-invert], canvas, img, svg, video) {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+/* The engine paints its caret as a DOM overlay. Its colour follows the paper,
+   not the chrome theme: dark mode on a white sheet must keep a black caret.
+   `!important` covers a page whose inherited token was recoloured elsewhere. */
+.word-shell[data-paper="document"] .word-editor .docx-editor-one-surface__caret,
+.word-shell[data-paper="warm"] .word-editor .docx-editor-one-surface__caret {
+  background: #111 !important;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.65) !important;
+}
+
+.word-shell[data-paper="dark"] .word-editor .docx-editor-one-surface__caret {
+  background: #e8e8e8 !important;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.6) !important;
+}
+
+/* When the overlay is suppressed (content controls, field widgets, some
+   selections), the engine falls back to the native caret. Keep that fallback
+   black on white or warm paper; the engine's inline transparent still wins
+   while the overlay is active. */
+.word-shell[data-paper="document"] .word-editor :is(.docx-run-dark-bg, .docx-run-highlighted)[contenteditable="true"],
+.word-shell[data-paper="warm"] .word-editor :is(.docx-run-dark-bg, .docx-run-highlighted)[contenteditable="true"] {
+  caret-color: #111;
+}
+
+/* The system I-beam follows the OS theme and can arrive white in dark mode.
+   Paint an explicit high-contrast beam over the paper instead. The engine sets
+   cursor:text on the paragraph and page-content descendants, so target those. */
+.word-shell[data-paper="document"] .word-editor :is(.docx-page-content, .docx-paragraph-editable),
+.word-shell[data-paper="warm"] .word-editor :is(.docx-page-content, .docx-paragraph-editable) {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M5 1h6v2H9v10h2v2H5v-2h2V3H5z' fill='%23000' stroke='%23fff' stroke-width='1'/%3E%3C/svg%3E") 8 8, text;
+}
+
+.word-shell[data-paper="dark"] .word-editor :is(.docx-page-content, .docx-paragraph-editable) {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M5 1h6v2H9v10h2v2H5v-2h2V3H5z' fill='%23fff' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E") 8 8, text;
+}
+
+/* ---------- menu bar ---------- */
+
+.word-editor > .docx-menubar {
+  position: relative;
+  z-index: 22;
+  display: flex;
+  box-sizing: border-box;
+  min-height: var(--word-menubar-height);
+  height: var(--word-menubar-height);
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0;
+  border-bottom: 1px solid var(--word-divider);
+  background: var(--word-tab-bg);
+  color: var(--word-ribbon-fg);
+  padding: 0 8px;
+  font: 400 var(--word-font-size)/1 var(--word-font);
+}
+
+.word-editor > .docx-menubar .docx-menubar__trigger {
+  height: calc(var(--word-menubar-height) - 6px);
+  border-radius: 4px;
+  color: var(--word-ribbon-fg);
+  font: inherit;
+  padding: 0 10px;
+}
+
+.word-editor > .docx-menubar .docx-menubar__menu-root {
+  flex: 0 0 auto;
+}
+
+.word-editor > .docx-menubar .docx-menubar__trigger:hover,
+.word-editor > .docx-menubar .docx-menubar__trigger[data-open] {
+  background: var(--word-control-hover);
+}
+
+.word-editor > .docx-menubar .docx-menubar__trigger:focus-visible {
+  outline: 2px solid var(--word-accent);
+  outline-offset: -2px;
+}
+
+/* ---------- ribbon ---------- */
+
+.word-toolbar {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  box-sizing: border-box;
+  min-height: var(--word-toolbar-height);
+  flex: 0 0 auto;
+  align-items: center;
+  border-bottom: 1px solid var(--word-divider);
+  background: var(--word-ribbon-bg);
+  padding: 3px 8px;
+  overflow: visible;
+}
+
+.word-toolbar .docx-toolbar {
+  width: 100%;
+  min-height: calc(var(--word-control-height) + 4px);
+  align-items: center;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--word-ribbon-fg);
+  gap: 0;
+  padding: 0;
+  font: 400 var(--word-font-size) / 1.2 var(--word-font);
+}
+
+.word-toolbar .docx-toolbar__group {
+  gap: 1px;
+  padding: 0 2px;
+}
+
+.word-toolbar .docx-toolbar__group:empty {
+  display: none;
+}
+
+.word-toolbar .docx-toolbar__separator {
+  width: 1px;
+  height: 20px;
+  flex: none;
+  margin: 0 5px;
+  background: var(--word-divider);
+}
+
+.word-toolbar .docx-toolbar__button,
+.word-toolbar .docx-toolbar__stepper-button,
+.word-toolbar .docx-toolbar__picker {
+  width: var(--word-control-height);
+  height: var(--word-control-height);
+  border-radius: 4px;
+  color: var(--word-ribbon-icon);
+}
+
+.word-toolbar .docx-toolbar__picker {
+  width: auto;
+  color: var(--word-ribbon-fg);
+  padding: 0 8px;
+}
+
+.word-toolbar .docx-toolbar__mode {
+  height: var(--word-control-height);
+}
+
+.word-toolbar .docx-toolbar__stepper-button {
+  width: 24px;
+}
+
+.word-toolbar .docx-toolbar__button:hover:not(:disabled),
+.word-toolbar .docx-toolbar__stepper-button:hover:not(:disabled),
+.word-toolbar .docx-toolbar__stepper-value--menu:hover:not(:disabled) {
+  background: var(--word-control-hover);
+  color: var(--word-ribbon-fg);
+}
+
+.word-toolbar .docx-toolbar__button[data-active],
+.word-toolbar .docx-toolbar__button[data-active]:hover:not(:disabled) {
+  background: var(--word-control-active);
+  color: var(--word-ribbon-fg);
+}
+
+.word-toolbar .docx-toolbar__button:active:not(:disabled),
+.word-toolbar .docx-toolbar__stepper-button:active:not(:disabled),
+.word-toolbar .docx-toolbar__picker:active:not(:disabled) {
+  background: var(--word-control-pressed);
+}
+
+.word-toolbar .docx-toolbar__group[data-toolbar-fixed] > .docx-toolbar__button:only-child {
+  width: auto;
+  min-width: var(--word-control-height);
+  padding: 0 8px;
+  white-space: nowrap;
+}
+
+.word-toolbar .docx-toolbar__button:disabled,
+.word-toolbar .docx-toolbar__stepper-button:disabled,
+.word-toolbar .docx-toolbar__picker:disabled,
+.word-toolbar .docx-toolbar__picker[aria-disabled="true"] {
+  opacity: 0.4;
+}
+
+.word-toolbar .docx-toolbar__style-trigger,
+.word-toolbar .docx-toolbar__font-family-trigger {
+  height: var(--word-control-height);
+  border: 1px solid var(--word-field-border);
+  border-radius: 4px;
+  background: var(--word-field-bg);
+  color: var(--word-ribbon-fg);
+  gap: 6px;
+  padding: 0 7px;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.word-toolbar .docx-toolbar__style-trigger {
+  width: 140px;
+}
+
+.word-toolbar .docx-toolbar__font-family-trigger {
+  width: 124px;
+}
+
+.word-toolbar .docx-toolbar__style-trigger:hover:not(:disabled),
+.word-toolbar .docx-toolbar__font-family-trigger:hover:not(:disabled) {
+  border-color: var(--word-accent);
+  background: var(--word-field-hover);
+  color: var(--word-ribbon-fg);
+}
+
+.word-toolbar .docx-toolbar__style-trigger[aria-expanded="true"],
+.word-toolbar .docx-toolbar__font-family-trigger[aria-expanded="true"] {
+  border-color: var(--word-accent);
+  background: var(--word-accent-soft);
+  color: var(--word-ribbon-fg);
+}
+
+.word-toolbar .docx-toolbar__style-trigger::after,
+.word-toolbar .docx-toolbar__font-family-trigger::after {
+  color: var(--word-ribbon-muted);
+}
+
+.word-toolbar .docx-toolbar__style-trigger[aria-expanded="true"]::after,
+.word-toolbar .docx-toolbar__font-family-trigger[aria-expanded="true"]::after {
+  color: var(--word-accent);
+}
+
+.word-toolbar .docx-toolbar__stepper-value {
+  color: var(--word-ribbon-fg);
+}
+
+.word-toolbar .docx-toolbar__stepper-value--boxed {
+  width: 42px;
+  min-width: 42px;
+  height: var(--word-control-height);
+  border: 1px solid var(--word-field-border);
+  border-radius: 4px;
+  background: var(--word-field-bg);
+  color: var(--word-ribbon-fg);
+  font-size: var(--word-font-size);
+  padding: 0 4px;
+}
+
+.word-toolbar .docx-toolbar__stepper-value--boxed:focus {
+  border-color: var(--word-accent);
+  outline: 1px solid var(--word-accent);
+  outline-offset: -2px;
+}
+
+.word-toolbar .docx-toolbar__stepper-value--menu {
+  height: var(--word-control-height);
+  border-radius: 4px;
+  color: var(--word-ribbon-fg);
+  font-size: 12px;
+}
+
+.word-toolbar .docx-toolbar__picker-caret,
+.word-toolbar .docx-toolbar__colorsplit-caret {
+  color: var(--word-ribbon-muted);
+}
+
+.word-toolbar :is(button, input):focus-visible {
+  outline: 2px solid var(--word-accent);
+  outline-offset: -2px;
+}
+
+/* Menus, pickers and the overflow panel are raised surfaces. */
+.word-toolbar .docx-toolbar__menu,
+.word-toolbar .docx-toolbar__more-panel,
+.word-toolbar .docx-toolbar__alignment-popup {
+  background: var(--word-menu-bg);
+  border: 1px solid var(--word-menu-border);
+  border-radius: 6px;
+  box-shadow: var(--word-shadow);
+  color: var(--word-ribbon-fg);
+}
+
+.word-toolbar .docx-toolbar__menu-item,
+.word-toolbar .docx-toolbar__font-family-item,
+.word-toolbar .docx-toolbar__style-item {
+  border-radius: 3px;
+  color: var(--word-ribbon-fg);
+  min-height: 30px;
+}
+
+.word-toolbar .docx-toolbar__menu-item:hover:not(:disabled),
+.word-toolbar .docx-toolbar__font-family-item:hover,
+.word-toolbar .docx-toolbar__style-item:hover {
+  background: var(--word-control-hover);
+  color: var(--word-ribbon-fg);
+}
+
+.word-toolbar .docx-toolbar__style-item[aria-selected="true"],
+.word-toolbar .docx-toolbar__font-family-item[aria-selected="true"] {
+  background: var(--word-accent-soft);
+  color: var(--word-ribbon-fg);
+}
+
+.word-toolbar .docx-toolbar__menu-check {
+  color: var(--word-accent);
+}
+
+.word-toolbar .docx-toolbar__font-search {
+  height: 30px;
+  border: 1px solid var(--word-field-border);
+  border-radius: 3px;
+  background: var(--word-field-bg);
+  color: var(--word-ribbon-fg);
+  font: inherit;
+  padding: 0 8px;
+}
+
+.word-toolbar .docx-toolbar__font-search::placeholder {
+  color: var(--word-ribbon-muted);
+  opacity: 1;
+}
+
+.word-toolbar .docx-toolbar__font-search:focus {
+  border-color: var(--word-accent);
+  outline: 1px solid var(--word-accent);
+  outline-offset: -2px;
+}
+
+.word-toolbar .docx-toolbar__menu-label,
+.word-toolbar .docx-toolbar__more-heading {
+  color: var(--word-ribbon-muted);
+}
+
+.word-toolbar .docx-toolbar__menu-separator {
+  background: var(--word-divider);
+}
+
+.word-toolbar .docx-toolbar__more-command {
+  border-radius: 3px;
+  color: var(--word-ribbon-fg);
+}
+
+.word-toolbar .docx-toolbar__more-command:hover:not(:disabled) {
+  background: var(--word-control-hover);
+}
+
+/* ---------- ruler ---------- */
+
+.word-editor > .docx-ruler-frame {
+  flex: 0 0 auto;
+  border-bottom: 1px solid var(--word-divider);
+  background: var(--word-ribbon-bg);
+  --doc-text-muted: var(--word-ribbon-muted);
+  --doc-text-subtle: var(--word-ribbon-muted);
+  --doc-primary: var(--word-accent);
+  --doc-shadow-subtle: color-mix(in srgb, var(--word-fg) 8%, transparent);
+  --doc-surface: var(--word-menu-bg);
+  --doc-border-light: var(--word-divider);
+}
+
+/* ---------- document viewport ---------- */
+
+.word-viewport {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.word-viewport > * {
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+.word-viewport > .docx-editor {
+  height: 100%;
+}
+
+/* ---------- status bar ---------- */
+
+.word-status {
+  display: flex;
+  box-sizing: border-box;
+  min-height: 22px;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid var(--word-divider);
+  background: var(--word-status-bg);
+  color: var(--word-ribbon-muted);
+  font-size: 11px;
+  padding: 0 8px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.word-status__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.word-status__item--warn,
+.word-status__save--dirty {
+  color: var(--word-warn);
+}
+
+.word-status__spacer {
+  min-width: 8px;
+  flex: 1 1 auto;
+}
+
+.word-status__font {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.word-status__font--warn {
+  color: var(--word-warn);
+}
+
+.word-status__button {
+  height: 18px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--word-ribbon-muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  padding: 0 6px;
+}
+
+.word-status__button:hover {
+  background: var(--word-control-hover);
+  color: var(--word-ribbon-fg);
+}
+
+.word-status__button:focus-visible {
+  outline: 2px solid var(--word-accent);
+  outline-offset: -1px;
+}
+
+/* ---------- banners ---------- */
+
+.word-banner {
+  display: flex;
+  min-height: 32px;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--word-border);
+  background: var(--word-surface);
+  color: var(--word-fg);
+  font-size: 12px;
+  padding: 6px 10px;
+}
+
+.word-banner--warn {
+  border-bottom-color: color-mix(in srgb, var(--word-warn) 40%, var(--word-border));
+  background: color-mix(in srgb, var(--word-warn) 10%, var(--word-surface));
+  color: var(--word-warn);
+}
+
+.word-banner--error {
+  border-bottom-color: color-mix(in srgb, var(--word-danger) 45%, var(--word-border));
+  background: color-mix(in srgb, var(--word-danger) 10%, var(--word-surface));
+  color: var(--word-danger);
+}
+
+.word-banner--info {
+  color: var(--word-muted-fg);
+}
+
+.word-banner--success {
+  color: var(--word-success);
+}
+
+.word-banner__text {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.word-banner__actions {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.word-banner__muted {
+  color: var(--word-muted-fg);
+  font-size: 11px;
+}
+
+.word-banner__close {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: currentColor;
+  cursor: pointer;
+  font: inherit;
+  line-height: 1;
+}
+
+.word-banner__close:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.word-button {
+  height: 24px;
+  border: 1px solid var(--word-field-border);
+  border-radius: 4px;
+  background: var(--word-field-bg);
+  color: var(--word-fg);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+
+.word-button:hover {
+  border-color: var(--word-accent);
+  background: var(--word-field-hover);
+  color: var(--word-fg);
+}
+
+.word-button:focus-visible {
+  outline: 2px solid var(--word-accent);
+  outline-offset: 1px;
+}
+
+/* ---------- loading / fatal ---------- */
+
+.word-loading {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  background: var(--word-bg);
+  padding: 32px;
+}
+
+.word-loading__card {
+  width: min(420px, 100%);
+  border: 1px solid var(--word-menu-border);
+  border-radius: 8px;
+  background: var(--word-menu-bg);
+  box-shadow: var(--word-shadow);
+  padding: 24px;
+}
+
+.word-loading__title {
+  color: var(--word-fg);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.word-loading__detail {
+  margin-top: 8px;
+  color: var(--word-muted-fg);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.word-loading__track {
+  height: 4px;
+  margin-top: 18px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--word-muted);
+}
+
+.word-loading__bar {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--word-accent);
+  transition: width 160ms ease;
+}
+
+.word-loading__track--indeterminate .word-loading__bar {
+  width: 40%;
+  animation: word-indeterminate 1.2s ease-in-out infinite;
+}
+
+@keyframes word-indeterminate {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(320%);
+  }
+}
+
+.word-fatal {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--word-bg);
+  padding: 32px;
+  text-align: center;
+}
+
+.word-fatal h1 {
+  margin: 0 0 8px;
+  color: var(--word-danger);
+  font-size: 17px;
+}
+
+.word-fatal p {
+  max-width: 620px;
+  margin: 0;
+  color: var(--word-muted-fg);
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.word-fatal__actions {
+  margin-top: 16px;
+}
+
+/* ---------- view settings ---------- */
+
+.word-settings {
+  position: absolute;
+  z-index: 40;
+  box-sizing: border-box;
+  top: calc(100% + 6px);
+  right: 8px;
+  width: min(330px, calc(100vw - 20px));
+  max-height: calc(100dvh - var(--word-toolbar-height) - 48px);
+  overflow-y: auto;
+  border: 1px solid var(--word-menu-border);
+  border-radius: 6px;
+  background: var(--word-menu-bg);
+  box-shadow: var(--word-shadow);
+  padding: 12px;
+}
+
+.word-settings__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.word-settings__title {
+  color: var(--word-ribbon-fg);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.word-settings__close {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--word-ribbon-muted);
+  cursor: pointer;
+  font: inherit;
+}
+
+.word-settings__close:hover {
+  background: var(--word-control-hover);
+  color: var(--word-ribbon-fg);
+}
+
+.word-settings__row {
+  display: flex;
+  min-height: 30px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--word-ribbon-muted);
+  font-size: 12px;
+}
+
+.word-settings__row--check {
+  justify-content: flex-start;
+}
+
+.word-settings__row select,
+.word-settings__row input[type="text"] {
+  min-width: 130px;
+  max-width: 180px;
+  height: 26px;
+  border: 1px solid var(--word-field-border);
+  border-radius: 3px;
+  appearance: none;
+  background: var(--word-field-bg);
+  color: var(--word-ribbon-fg);
+  font: inherit;
+  font-size: 12px;
+  padding: 0 6px;
+}
+
+.word-settings__row select {
+  padding-right: 24px;
+  background-color: var(--word-field-bg);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--word-ribbon-muted) 50%),
+    linear-gradient(135deg, var(--word-ribbon-muted) 50%, transparent 50%);
+  background-position:
+    calc(100% - 13px) 11px,
+    calc(100% - 8px) 11px;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+
+.word-settings__row select:focus,
+.word-settings__row input[type="text"]:focus {
+  border-color: var(--word-accent);
+  outline: 1px solid var(--word-accent);
+  outline-offset: -2px;
+}
+
+.word-settings__row input[type="checkbox"],
+.word-settings__zoom input {
+  accent-color: var(--word-accent);
+}
+
+.word-settings__zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.word-settings__zoom input {
+  width: 110px;
+}
+
+.word-settings__zoom b {
+  min-width: 36px;
+  color: var(--word-ribbon-fg);
+  font-weight: 500;
+  text-align: right;
+}
+
+.word-settings__hint {
+  margin: 10px 0 0;
+  border-top: 1px solid var(--word-divider);
+  color: var(--word-ribbon-muted);
+  font-size: 11px;
+  line-height: 1.5;
+  padding-top: 8px;
+}
+
+/* ---------- scrollbars ---------- */
+
+.word-shell,
+.word-editor,
+.word-settings {
+  scrollbar-color: var(--word-divider) transparent;
+  scrollbar-width: thin;
+}
+
+.word-shell ::-webkit-scrollbar,
+.word-editor ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.word-shell ::-webkit-scrollbar-thumb,
+.word-editor ::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: var(--word-divider);
+  background-clip: content-box;
+}
+
+.word-shell ::-webkit-scrollbar-thumb:hover,
+.word-editor ::-webkit-scrollbar-thumb:hover {
+  background: var(--word-ribbon-muted);
+  background-clip: content-box;
+}
+
+@media (max-width: 640px) {
+  .word-status__font {
+    display: none;
+  }
+
+  .word-banner__muted {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .word-loading__bar {
+    animation: none;
+    transition: none;
+  }
+}
