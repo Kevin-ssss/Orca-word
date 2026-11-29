@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.0.3 — 2026-11-29
+
+- Disabled the blinking animation on Folio’s custom caret so it stays solid
+  while the editor is focused.
+- Kept the caret hidden when the editor loses focus.
+- Set the caret color from the paper foreground so it stays visible on
+  document, warm and dark paper.
+
 ## 3.0.2 — 2026-11-29
 
 - Closed the document outline by default and added an outline toggle to the

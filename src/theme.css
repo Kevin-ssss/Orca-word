@@ -334,6 +334,7 @@ body {
   --doc-text-muted: var(--word-ribbon-muted);
   --doc-text-subtle: var(--word-ribbon-muted);
   --doc-text-placeholder: var(--word-ribbon-muted);
+  --doc-caret: var(--word-paper-fg);
   --doc-border: var(--word-divider);
   --doc-border-input: var(--word-field-border);
   --doc-border-dark: var(--word-field-border);
@@ -494,6 +495,17 @@ body {
 .word-shell[data-paper="warm"] .word-editor .folio-root {
   --doc-page: var(--word-paper-bg);
   --doc-canvas-text: var(--word-paper-fg);
+}
+
+/* A blinking caret that disappears for half of every cycle is distracting
+   while editing. Keep the caret solid while focused; Folio still hides it
+   when the editor loses focus. */
+.word-shell .word-editor :is([data-testid="caret"], [data-testid="hf-caret"]) {
+  animation: none !important;
+}
+
+.word-shell .word-editor .ProseMirror-gapcursor::after {
+  animation: none !important;
 }
 
 /* Comments drawer / outline share the chrome surface, not the paper. */

@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "word",
   "name": "Orca Word",
-  "version": "3.0.2",
+  "version": "3.0.3",
   "description": "在 Orca 原生编辑器标签页里使用单一 Folio 界面编辑、批注和修订 Word 文档；.doc 由本机 LibreOffice 兼容转换，支持 PDF 导出。",
   "engines": { "orca": ">=1.4.248" },
   "execution": "trusted-worker",
