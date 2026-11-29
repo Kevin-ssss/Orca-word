@@ -1,7 +1,7 @@
 {
   "name": "orca-word",
   "private": true,
-  "version": "2.0.1",
+  "version": "2.1.0",
   "description": "A native Word document editor plugin for Orca.",
   "license": "Apache-2.0",
   "author": "Kevin-ssss",
@@ -44,8 +44,23 @@
     "@docx-editor.dev/core": "2.21.0",
     "@docx-editor.dev/i18n": "2.21.0",
     "@docx-editor.dev/react": "2.21.0",
+    "@stll/folio-core": "0.86.4",
+    "@stll/folio-react": "0.42.5",
     "fflate": "^0.8.3",
+    "prosemirror-commands": "^1.7.2",
+    "prosemirror-dropcursor": "^1.8.4",
+    "prosemirror-gapcursor": "^1.4.1",
+    "prosemirror-history": "^1.5.2",
+    "prosemirror-keymap": "^1.2.3",
+    "prosemirror-model": "^1.25.11",
+    "prosemirror-state": "^1.4.4",
+    "prosemirror-tables": "^1.8.5",
+    "prosemirror-transform": "^1.12.7",
+    "prosemirror-view": "^1.44.0",
     "react": "^19.3.0",
-    "react-dom": "^19.3.0"
+    "react-dom": "^19.3.0",
+    "use-intl": "^4.15.1",
+    "y-protocols": "^1.0.7",
+    "yjs": "^13.6.33"
   }
 }

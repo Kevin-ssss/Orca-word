@@ -144,6 +144,16 @@ export function ViewSettings({ settings, onChange, onClose }: ViewSettingsProps)
         />
       </label>
 
+      <label className="word-settings__row">
+        <span>修订作者</span>
+        <input
+          type="text"
+          value={settings.reviewAuthor}
+          maxLength={80}
+          onChange={(event) => onChange('reviewAuthor', event.target.value)}
+        />
+      </label>
+
       <p className="word-settings__hint">
         更完整的设置位于 Settings → Plugins → Orca Word；这里修改的选项会立即保存。
       </p>

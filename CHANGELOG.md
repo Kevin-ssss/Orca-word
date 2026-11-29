@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.1.0 — 2026-11-29
+
+- Added review mode backed by the Apache-2.0 Folio editor.
+- Added the right-side comments column, comment threads, tracked changes,
+  markup views and author settings.
+- Added standard `comments.xml` and `w:ins`/`w:del` output for Agent workflows.
+- Added Orca document-session save/flush handling for review mode.
+- Added Folio licenses and third-party notices.
+
 ## 2.0.1 — 2026-11-29
 
 - Unified the header/footer hover hint with the neutral menu and tooltip

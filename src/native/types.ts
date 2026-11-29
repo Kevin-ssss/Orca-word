@@ -12,6 +12,7 @@ export interface WordSettings {
   showRuler: boolean
   zoom: number
   defaultDocumentFont: string
+  reviewAuthor: string
   loadSystemFontBytes: FontLoadMode
   fontByteLimitMB: number
   libreOfficePath: string
@@ -26,6 +27,7 @@ export const DEFAULT_SETTINGS: WordSettings = {
   showRuler: false,
   zoom: 120,
   defaultDocumentFont: '等线',
+  reviewAuthor: 'Kevin-ssss',
   loadSystemFontBytes: 'auto',
   fontByteLimitMB: 48,
   libreOfficePath: '',

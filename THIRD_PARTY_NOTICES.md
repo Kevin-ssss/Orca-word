@@ -12,10 +12,22 @@ directory and linked below.
 | `@docx-editor.dev/core` | 2.21.0 | Apache-2.0 | https://github.com/eigenpal/docx-editor |
 | `@docx-editor.dev/react` | 2.21.0 | Apache-2.0 | https://github.com/eigenpal/docx-editor |
 | `@docx-editor.dev/i18n` | 2.21.0 | Apache-2.0 | https://github.com/eigenpal/docx-editor |
+| `@stll/folio-react` | 0.42.5 | Apache-2.0 | https://github.com/stella/folio |
+| `@stll/folio-core` | 0.86.4 | Apache-2.0 | https://github.com/stella/folio |
+| `@stll/folio-fonts` | 0.1.0 | OFL-1.1 AND Apache-2.0 | https://github.com/stella/folio |
 | `react` | 19.3.0 | MIT | https://github.com/facebook/react |
 | `react-dom` | 19.3.0 | MIT | https://github.com/facebook/react |
 | `fflate` | 0.8.x | MIT | https://github.com/101arrowz/fflate |
 | `harfbuzzjs` | 1.6.1 | MIT | https://github.com/harfbuzz/harfbuzzjs |
+| ProseMirror packages | 1.25–1.44 | MIT | https://github.com/ProseMirror |
+| `yjs` / `y-protocols` | 13.6 / 1.0 | MIT | https://github.com/yjs/yjs |
+| `use-intl` | 4.15 | MIT | https://github.com/amannn/next-intl |
+| `@base-ui/react` | 1.9 | MIT | https://github.com/mui/base-ui |
+
+The review-mode editor is Folio. It began as a private fork of EigenPal's
+docx-editor; its `NOTICE.md` preserves the upstream MIT license. Folio and its
+engine are distributed under Apache-2.0. The bundled Folio font assets are
+under OFL-1.1 and Apache-2.0.
 
 The editor bundle also contains code from other open-source projects that the
 editor packages inline. The authoritative list for those packages is shipped
@@ -24,6 +36,9 @@ inside the `@docx-editor.dev/core` package as `THIRD_PARTY_NOTICES.md`.
 ## License files
 
 - `LICENSE`: Apache License 2.0 for Orca Word.
+- `licenses/Folio-LICENSE.txt`: Folio Apache-2.0 license.
+- `licenses/Folio-Core-LICENSE.txt`: Folio engine Apache-2.0 license.
+- `licenses/Folio-NOTICE.md`: Folio upstream notice and MIT text.
 - `licenses/HarfBuzz-COPYING.txt`: HarfBuzz MIT license.
 - `licenses/React-LICENSE.txt`: React MIT license.
 - `licenses/fflate-LICENSE.txt`: fflate MIT license.

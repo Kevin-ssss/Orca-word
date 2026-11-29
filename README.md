@@ -7,13 +7,13 @@
 
 在 Orca 原生编辑器标签页里打开、编辑和保存 Word 文档。`.docx`、`.docm`、`.dotx` 由浏览器端 DOCX 引擎处理；`.doc` 和 PDF 导出由本机 LibreOffice 兼容转换。文件读写由 Orca 自己的 document session 完成，不启动本地 HTTP 服务。
 
-**版本：2.0.1。Windows 为稳定平台；macOS/Linux 为实验性平台。**
+**版本：2.1.0。Windows 为稳定平台；macOS/Linux 为实验性平台。**
 
 ## 下载与安装
 
 ### 安装发布包
 
-1. 从 [Releases](https://github.com/Kevin-ssss/Orca-word/releases) 下载 `orca-word-2.0.1.zip`。
+1. 从 [Releases](https://github.com/Kevin-ssss/Orca-word/releases) 下载 `orca-word-2.1.0.zip`。
 2. 解压到一个普通目录，确认该目录直接包含 `orca-plugin.json`。
 3. Orca → **Settings → Plugins**，打开 **Plugin system**。
 4. **Install plugin → 本地文件夹**，选择解压后的目录。
@@ -50,9 +50,11 @@ pnpm run pack         # 生成 dist-plugin/
 - PDF 导出
 - 通过 LibreOffice 打开和保存旧版 `.doc`
 - 中文输入法候选窗口在 Orca 隔离 frame 中正常工作
+- **审阅模式**：工具栏 **审阅** 进入 Folio 编辑器，支持修订开关、所有标记、评论、回复和右侧评论栏；保存后写回当前文档
+- 评论和修订以标准 OOXML 保存，Agent 可以直接读取 `comments.xml`、`w:ins` 和 `w:del`
 - 界面中文，项目文档中英双语
 
-修订和批注控件属于编辑引擎的可选 Pro 模块，当前发布包没有启用，工具栏对应按钮会显示为禁用。
+审阅模式使用独立加载的 Apache-2.0 编辑器 [Folio](https://github.com/stella/folio)。正常写作仍使用当前文档引擎和系统字体排版；两套编辑器之间只交换标准 DOCX 字节。
 
 ## 使用
 
@@ -149,7 +151,7 @@ pnpm typecheck       # TypeScript
 pnpm smoke           # Windows + LibreOffice 下运行 worker 冒烟
 orca plugin test .   # document session 测试
 pnpm run pack        # 导出 dist-plugin/
-pnpm run archive     # 生成 release/orca-word-2.0.1.zip
+pnpm run archive     # 生成 release/orca-word-2.1.0.zip
 ```
 
 CI 在 Linux 上执行 TypeScript 检查、构建、打包和发布包检查。`types/` 是 Orca 插件 API 的类型快照，CI 不依赖 Orca 桌面端。
@@ -183,7 +185,7 @@ test/fixtures/      冒烟文档
 - Orca 的隔离 frame 不会在 pointerdown 时自动聚焦 guest WebContents；插件使用隐藏原生 editable 建立 IME 上下文，再交回正文。若 Orca 后续修复 guest 焦点，可以移除这一层。
 - 字体字节分块首次加载大 CJK 字体需要几秒；之后由 IndexedDB 缓存。
 - 保存前检查只能阻止关键 OOXML 部件丢失；文本框、SmartArt、部分域代码等引擎未完整建模的内容可能被简化，保存前请用副本检查。
-- 修订和批注需要编辑器 Pro 模块，当前发布包未启用。
+- 审阅模式使用 Folio 独立排版，字体和分页可能与正常编辑器略有差异；适合批注和修订，完成后回到正常编辑器。
 - 本机没有安装 LibreOffice 时，`.doc` 和 PDF 不可用；`.docx` 编辑不受影响。
 
 ## 许可证
