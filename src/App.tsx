@@ -4,7 +4,11 @@ import {
   type DocxEditorRef
 } from '@stll/folio-react/compat/eigenpal'
 import type { EditorView } from 'prosemirror-view'
-import { setFontFamily, setFontSize } from '@stll/folio-core/prosemirror'
+import {
+  createStyleResolver,
+  setFontFamily,
+  setFontSize
+} from '@stll/folio-core/prosemirror'
 import { Banner } from './ui/Banner'
 import { Loading } from './ui/Loading'
 import { StatusBar } from './ui/StatusBar'
@@ -98,6 +102,28 @@ function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
   return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
 }
 
+/** Word stores a run font as per-script slots; the font box shows the Latin slot. */
+function fontFamilyName(value: unknown): string | null {
+  if (typeof value === 'string') {
+    return value.trim().length > 0 ? value : null
+  }
+  if (value === null || typeof value !== 'object') {
+    return null
+  }
+  for (const key of ['ascii', 'hAnsi', 'eastAsia']) {
+    const candidate = Reflect.get(value, key)
+    if (typeof candidate === 'string' && candidate.trim().length > 0) {
+      return candidate
+    }
+  }
+  for (const candidate of Object.values(value)) {
+    if (typeof candidate === 'string' && candidate.trim().length > 0) {
+      return candidate
+    }
+  }
+  return null
+}
+
 /**
  * The frame owns the document session; Orca owns the file, its dirty state,
  * save shortcut and external-change detection. The worker supplies system
@@ -184,14 +210,49 @@ export function App() {
     setSaveState('error')
   }, [])
 
-  const serialize = useCallback(async (): Promise<Uint8Array | null> => {
-    const editor = editorRef.current
-    if (!editor) {
-      return null
+  const handleEditorError = useCallback((cause: Error) => {
+    const text = message(cause)
+    if (text.startsWith('Canonical save used a fidelity fallback:')) {
+      // Folio reports a successful full-package fallback through onError.
+      setNotice(settingsRef.current.language === 'zh-CN'
+        ? '保存已自动切换到完整文档模式。'
+        : 'Saved using the full document mode.')
+      return
     }
-    const output = await editor.save()
-    return output ? new Uint8Array(output) : null
-  }, [])
+    fail(cause)
+  }, [fail])
+
+  const serializeChainRef = useRef<Promise<unknown>>(Promise.resolve())
+  const serialize = useCallback(
+    (selective = true): Promise<Uint8Array | null> => {
+      const task = serializeChainRef.current
+        .catch(() => {})
+        .then(async () => {
+          const editor = editorRef.current
+          if (!editor) {
+            return null
+          }
+          const save = async (useSelective: boolean) => {
+            try {
+              return await editor.save({ selective: useSelective })
+            } catch (cause) {
+              if (useSelective) {
+                return null
+              }
+              throw cause
+            }
+          }
+          let output = await save(selective)
+          if (!output && selective) {
+            output = await save(false)
+          }
+          return output ? new Uint8Array(output) : null
+        })
+      serializeChainRef.current = task
+      return task
+    },
+    []
+  )
 
   const checkPackage = useCallback(
     (bytes: Uint8Array) => {
@@ -373,7 +434,7 @@ export function App() {
       setSaveState('saving')
       setConflict(null)
       setError(null)
-      const docx = await serialize()
+      const docx = await serialize(false)
       if (!docx) {
         throw new Error('编辑器尚未载入文档，无法保存')
       }
@@ -480,26 +541,41 @@ export function App() {
   }, [])
 
   const handleSelectionChange = useCallback((state: unknown) => {
-    if (!state || typeof state !== 'object' || !('textFormatting' in state)) {
+    const format = state && typeof state === 'object'
+      ? Reflect.get(state, 'textFormatting')
+      : null
+    if (!format || typeof format !== 'object') {
+      setSelectedFontFamily(null)
+      setSelectedFontSize(null)
+      setFontSizeDraft('')
       return
     }
-    const textFormatting = state.textFormatting
-    if (!textFormatting || typeof textFormatting !== 'object' || !('fontSize' in textFormatting)) {
-      return
+    let family = fontFamilyName(Reflect.get(format, 'fontFamily'))
+    let halfPoints = Reflect.get(format, 'fontSize')
+    if (typeof halfPoints !== 'number') {
+      halfPoints = undefined
     }
-    const size = textFormatting.fontSize
-    if (typeof size === 'number' && size >= 2) {
-      setSelectedFontSize(size / 2)
-    }
-    if ('fontFamily' in textFormatting) {
-      const family = textFormatting.fontFamily
-      const candidates =
-        family && typeof family === 'object' ? Object.values(family) : [family]
-      const next = candidates.find((value): value is string => typeof value === 'string' && value.length > 0)
-      if (next) {
-        setSelectedFontFamily(next)
+    const styleId = state && typeof state === 'object'
+      ? Reflect.get(state, 'styleId')
+      : null
+    if ((family === null || halfPoints === undefined) && typeof styleId === 'string') {
+      const styles = editorRef.current?.getDocument()?.package.styles
+      if (styles) {
+        const resolved = createStyleResolver(styles).resolveParagraphStyle(styleId)
+        if (family === null) {
+          family = fontFamilyName(resolved.runFormatting?.fontFamily)
+        }
+        if (halfPoints === undefined && typeof resolved.runFormatting?.fontSize === 'number') {
+          halfPoints = resolved.runFormatting.fontSize
+        }
       }
     }
+    const points = typeof halfPoints === 'number' && halfPoints >= 2
+      ? halfPoints / 2
+      : null
+    setSelectedFontFamily(family)
+    setSelectedFontSize(points)
+    setFontSizeDraft(points === null ? '' : String(points))
   }, [])
 
   useEffect(() => {
@@ -808,7 +884,7 @@ export function App() {
 
   const exportCopy = useCallback(async () => {
     try {
-      const bytes = await serialize()
+      const bytes = await serialize(false)
       if (!bytes) {
         throw new Error('编辑器尚未载入文档')
       }
@@ -841,7 +917,7 @@ export function App() {
 
   const exportPdf = useCallback(async () => {
     try {
-      const bytes = await serialize()
+      const bytes = await serialize(false)
       if (!bytes) {
         throw new Error('编辑器尚未载入文档')
       }
@@ -902,25 +978,19 @@ export function App() {
   }, [])
 
   const applyFontFamily = useCallback((family: string) => {
-    if (family === selectedFontFamily) {
-      return
-    }
     const editor = restoreSelection()
     if (!editor) {
       return
     }
     editor.executeCommand(setFontFamily(family))
     setSelectedFontFamily(family)
-  }, [restoreSelection, selectedFontFamily])
+  }, [restoreSelection])
 
   const applyFontSize = useCallback((size: number) => {
     if (!Number.isFinite(size) || size <= 0) {
       return
     }
     const points = Math.min(400, Math.max(1, Math.round(size)))
-    if (points === selectedFontSize) {
-      return
-    }
     const editor = restoreSelection()
     if (!editor) {
       return
@@ -928,7 +998,7 @@ export function App() {
     editor.executeCommand(setFontSize(points * 2))
     setSelectedFontSize(points)
     setFontSizeDraft(String(points))
-  }, [restoreSelection, selectedFontSize])
+  }, [restoreSelection])
 
   useEffect(() => {
     if (selectedFontSize !== null) {
@@ -1178,7 +1248,7 @@ export function App() {
               onChange={handleEditorChange}
               onCommentsChange={handleCommentsChange}
               onSelectionChange={handleSelectionChange}
-              onError={fail}
+              onError={handleEditorError}
               onReadonlyEditAttempt={() => notify('此文件为只读，无法编辑。')}
               style={{ height: '100%' }}
             />

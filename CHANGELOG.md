@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.0.6 — 2026-11-29
+
+- Fixed Ctrl+S reporting a failure after a successful save: explicit saves use
+  the full package, serialization calls are ordered, and Folio's selective-save
+  fidelity fallback is shown as a normal notice instead of an error.
+- Fixed the font bar staying stale when the selected run inherits its font from
+  a paragraph style: selection formatting now resolves style fallbacks and
+  clears when the selection carries no font information.
+- Font family and size apply on every change, including choosing the value
+  already shown; removed a false "could not apply" error after a successful
+  size change.
+- Verified selection changes, family and size application, and Ctrl+S against
+  a real ProseMirror backing editor.
+
 ## 3.0.5 — 2026-11-29
 
 - Fixed cut, copy and paste failing with `Input insertFromPaste is
