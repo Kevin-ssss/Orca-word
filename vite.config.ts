@@ -8,10 +8,13 @@ export default defineConfig({
   base: './',
   plugins: [react()],
   resolve: {
-    // ProseMirror nodes and slices carry constructors. Two installed model
-    // versions make every clipboard parse throw and fall back to a native
-    // `insertFromPaste` beforeinput, which the canonical session refuses.
+    // These packages carry constructors and singleton registries across module
+    // boundaries. Resolution drift makes clipboard slices, document models or
+    // React hooks come from two copies; pin every such family to one copy.
     dedupe: [
+      '@stll/docx-core',
+      '@stll/folio-core',
+      '@stll/folio-react',
       'prosemirror-commands',
       'prosemirror-dropcursor',
       'prosemirror-gapcursor',
@@ -22,6 +25,9 @@ export default defineConfig({
       'prosemirror-tables',
       'prosemirror-transform',
       'prosemirror-view',
+      'react',
+      'react-dom',
+      'yjs',
     ],
   },
   build: {
