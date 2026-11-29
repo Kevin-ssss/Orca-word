@@ -28,6 +28,10 @@ function normalize(raw: Record<string, unknown>): WordSettings {
       typeof raw.defaultDocumentFont === 'string' && raw.defaultDocumentFont.length > 0
         ? raw.defaultDocumentFont
         : DEFAULT_SETTINGS.defaultDocumentFont,
+    reviewAuthor:
+      typeof raw.reviewAuthor === 'string' && raw.reviewAuthor.trim().length > 0
+        ? raw.reviewAuthor.trim().slice(0, 80)
+        : DEFAULT_SETTINGS.reviewAuthor,
     loadSystemFontBytes:
       raw.loadSystemFontBytes === 'auto' ||
       raw.loadSystemFontBytes === 'always' ||

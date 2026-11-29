@@ -10,13 +10,13 @@ A native Word document editor plugin for Orca. Open, edit and save `.docx`,
 export use a locally installed LibreOffice installation. File I/O goes through
 Orca's document session; the plugin does not start a local HTTP server.
 
-**Version 2.0.1. Windows is the stable platform; macOS/Linux are experimental.**
+**Version 2.1.0. Windows is the stable platform; macOS/Linux are experimental.**
 
 ## Install
 
 ### Install a release
 
-1. Download `orca-word-2.0.1.zip` from [Releases](https://github.com/Kevin-ssss/Orca-word/releases).
+1. Download `orca-word-2.1.0.zip` from [Releases](https://github.com/Kevin-ssss/Orca-word/releases).
 2. Extract it to a normal folder. The folder must contain `orca-plugin.json`
    directly.
 3. Open Orca → **Settings → Plugins** and enable **Plugin system**.
@@ -57,10 +57,16 @@ limit and symbolic links are rejected. `dist-plugin/` is the clean export.
 - PDF export through LibreOffice.
 - Legacy `.doc` open/save-through conversion through LibreOffice.
 - Chinese IME composition inside Orca's isolated frame.
+- **Review mode**: the toolbar **Review** action opens the Folio editor with
+  tracked changes, markup views, comments, replies and the right-side comments
+  column; saving writes the document back to the current editor.
+- Comments and revisions are saved as standard OOXML (`comments.xml`, `w:ins`,
+  `w:del`) and are directly readable by an Agent.
 - Chinese UI; bilingual project documentation.
 
-Comments and tracked changes belong to the editor's optional Pro module and are
-not enabled in this release; their toolbar controls are disabled.
+Review mode loads [Folio](https://github.com/stella/folio), an Apache-2.0
+editor. Normal writing stays on the existing engine and system-font layout; the
+two editors exchange only standard DOCX bytes.
 
 ## Usage
 
@@ -117,7 +123,7 @@ pnpm typecheck
 pnpm smoke           # Windows + LibreOffice worker smoke test
 orca plugin test .   # document-session integration test
 pnpm run pack
-pnpm run archive     # release/orca-word-2.0.1.zip
+pnpm run archive     # release/orca-word-2.1.0.zip
 ```
 
 CI runs typecheck, build, pack and archive on Linux. `types/` is a checked-in
@@ -130,9 +136,10 @@ snapshot of the Orca plugin API, so CI does not require the desktop app.
 - The isolated frame requires the documented hidden IME focus handoff.
 - Complex OOXML features such as some text boxes, SmartArt and field code may
   be simplified; keep a copy before saving critical documents.
-- Comments and tracked changes require the engine's Pro module and are not
-  enabled here.
-- No local HTTP server is used; the browser-only client cannot run this plugin.
+- Review mode uses Folio's independent layout; fonts and pagination may differ
+  slightly from the normal editor. It is intended for comments and revisions.
+- No LibreOffice means `.doc` and PDF export are unavailable; `.docx` editing is
+  unaffected.
 
 ## License
 

@@ -4,6 +4,7 @@ import zhCN from '@docx-editor.dev/i18n/zh-CN'
 import type { DocumentChange } from '@docx-editor.dev/core'
 import type { ZoomMode } from '@docx-editor.dev/core/contracts/editor'
 import { Banner } from './ui/Banner'
+import { FolioReview, type FolioReviewHandle } from './ui/FolioReview'
 import { Loading } from './ui/Loading'
 import { StatusBar } from './ui/StatusBar'
 import { ViewSettings } from './ui/ViewSettings'
@@ -84,6 +85,8 @@ export function App() {
   const [page, setPage] = useState<PageState | null>(null)
   const [zoom, setZoom] = useState(1)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [reviewing, setReviewing] = useState(false)
+  const [reviewBytes, setReviewBytes] = useState<Uint8Array | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [conflict, setConflict] = useState<string | null>(null)
@@ -104,6 +107,10 @@ export function App() {
   const saveNowRef = useRef<() => Promise<void>>(async () => {})
   const replaceRef = useRef<(value: Uint8Array) => Promise<void>>(async () => {})
   const commitTimerRef = useRef<number | null>(null)
+  const reviewTimerRef = useRef<number | null>(null)
+  const reviewRef = useRef<FolioReviewHandle | null>(null)
+  const reviewingRef = useRef(false)
+  const reviewSaveRef = useRef<() => Promise<void>>(async () => {})
   const composingRef = useRef(false)
   const pendingChangeRef = useRef(false)
   const markChangedRef = useRef<() => void>(() => {})
@@ -117,6 +124,13 @@ export function App() {
     if (commitTimerRef.current !== null) {
       window.clearTimeout(commitTimerRef.current)
       commitTimerRef.current = null
+    }
+  }, [])
+
+  const clearReviewTimer = useCallback(() => {
+    if (reviewTimerRef.current !== null) {
+      window.clearTimeout(reviewTimerRef.current)
+      reviewTimerRef.current = null
     }
   }, [])
 
@@ -183,6 +197,139 @@ export function App() {
   }, [scheduleCommit])
   markChangedRef.current = markChanged
 
+  const checkReviewParts = useCallback(
+    (bytes: Uint8Array) => {
+      if (!entryBaseline || bytes.byteLength === 0) {
+        return
+      }
+      const check = comparePackages(entryBaseline, collectEntries(bytes))
+      if (check.criticalMissing.length > 0) {
+        throw new Error(
+          `保存已阻止：关键部件 ${check.criticalMissing.join('、')} 会丢失。请先导出副本检查文档。`
+        )
+      }
+      if (check.lostParts.length > 0) {
+        notify(`保存后可能丢失 ${check.lostParts.length} 个次要部件：${check.lostParts.slice(0, 4).join('、')}`)
+      }
+    },
+    [entryBaseline, notify]
+  )
+
+  const saveReviewToSession = useCallback(async () => {
+    const bytes = await reviewRef.current?.save()
+    if (!bytes || formatRef.current !== 'docx') {
+      return
+    }
+    const bundle = bundleRef.current
+    if (!bundle) {
+      return
+    }
+    checkReviewParts(bytes)
+    bundle.session.change(bytes)
+    setDirty(true)
+    dirtyRef.current = true
+  }, [checkReviewParts])
+
+  const saveReview = useCallback(async (): Promise<Uint8Array | null> => {
+    const bytes = await reviewRef.current?.save()
+    if (!bytes) {
+      return null
+    }
+    const bundle = bundleRef.current
+    if (!bundle) {
+      return null
+    }
+    clearReviewTimer()
+    checkReviewParts(bytes)
+    try {
+      let output = bytes
+      if (formatRef.current === 'doc') {
+        setProgress({ phase: 'convert', done: 0, total: 1, label: '正在转换回 .doc' })
+        output = await convertDocument('docx-to-doc', bytes, setProgress)
+        setOriginalDocBytes(output)
+        originalDocBytesRef.current = output
+      }
+      bundle.session.change(output)
+      await bundle.session.flush()
+      setEntryBaseline(collectEntries(bytes))
+      setDirty(false)
+      dirtyRef.current = false
+      setSaveState('saved')
+      setConflict(null)
+      return bytes
+    } finally {
+      setProgress(null)
+    }
+  }, [checkReviewParts, clearReviewTimer])
+
+  useEffect(() => {
+    reviewSaveRef.current = async () => {
+      await saveReview()
+    }
+  }, [saveReview])
+
+  const markReviewChanged = useCallback(() => {
+    if (!reviewingRef.current) {
+      return
+    }
+    setDirty(true)
+    dirtyRef.current = true
+    if (formatRef.current !== 'docx') {
+      return
+    }
+    clearReviewTimer()
+    reviewTimerRef.current = window.setTimeout(() => {
+      reviewTimerRef.current = null
+      void saveReviewToSession().catch(fail)
+    }, 800)
+  }, [clearReviewTimer, fail, saveReviewToSession])
+
+  const enterReview = useCallback(async () => {
+    if (reviewingRef.current || readOnly) {
+      return
+    }
+    try {
+      const bytes = await serialize()
+      if (!bytes) {
+        throw new Error('编辑器尚未载入文档')
+      }
+      clearCommitTimer()
+      clearReviewTimer()
+      readyRef.current = false
+      composingRef.current = false
+      pendingChangeRef.current = false
+      setSettingsOpen(false)
+      setReviewBytes(new Uint8Array(bytes))
+      setReviewing(true)
+      reviewingRef.current = true
+      setDirty(false)
+      dirtyRef.current = false
+      setSaveState('saved')
+    } catch (cause) {
+      fail(cause)
+    }
+  }, [clearCommitTimer, clearReviewTimer, fail, readOnly, serialize])
+
+  const exitReview = useCallback(async () => {
+    try {
+      const bytes = await saveReview()
+      if (!bytes) {
+        throw new Error('审阅编辑器尚未载入文档')
+      }
+      setDocumentBytes(new Uint8Array(bytes))
+      setReviewBytes(null)
+      setReviewing(false)
+      reviewingRef.current = false
+      setDirty(false)
+      dirtyRef.current = false
+      setSaveState('saved')
+    } catch (cause) {
+      fail(cause)
+    }
+  }, [fail, saveReview])
+
+  useEffect(() => () => clearReviewTimer(), [clearReviewTimer])
+
   const exportCopy = useCallback(async () => {
     try {
       const bytes = await serialize()
@@ -244,6 +391,9 @@ export function App() {
   const saveNow = useCallback(async (): Promise<void> => {
     if (readOnly) {
       return
+    }
+    if (reviewingRef.current) {
+      return reviewSaveRef.current()
     }
     if (saveLockRef.current) {
       return saveLockRef.current
@@ -673,6 +823,31 @@ export function App() {
             }
             progress={progressValue(progress)}
           />
+        ) : reviewing && reviewBytes ? (
+          <div className="word-review" data-paper={settings.paper}>
+            <div className="word-review__bar">
+              <span className="word-review__title">审阅模式</span>
+              <span className="word-review__hint">修订与批注已启用</span>
+              <span className="word-status__spacer" />
+              <span className="word-review__author">{settings.reviewAuthor}</span>
+              <button type="button" className="word-button" onClick={() => void saveNow()}>
+                保存
+              </button>
+              <button type="button" className="word-button" onClick={() => void exitReview()}>
+                完成审阅
+              </button>
+            </div>
+            <div className="word-review__body">
+              <FolioReview
+                ref={reviewRef}
+                bytes={reviewBytes}
+                author={settings.reviewAuthor}
+                colorMode={colorMode}
+                onChange={markReviewChanged}
+                onError={fail}
+              />
+            </div>
+          </div>
         ) : (
           <div className="word-editor" data-paper={settings.paper}>
             <LocaleProvider i18n={editorLocale}>
@@ -707,6 +882,14 @@ export function App() {
                     >
                       视图
                     </DocxEditor.Toolbar.Action>
+                    {readOnly ? null : (
+                      <DocxEditor.Toolbar.Action
+                        label="审阅与批注"
+                        onSelect={() => void enterReview()}
+                      >
+                        审阅
+                      </DocxEditor.Toolbar.Action>
+                    )}
                   </DocxEditor.Toolbar>
                   {settingsOpen ? (
                     <ViewSettings
@@ -727,18 +910,27 @@ export function App() {
           </div>
         )}
 
-        <StatusBar
-          format={format}
-          readOnly={readOnly}
-          dirty={dirty}
-          saveState={saveState}
-          fontStatus={fontStatus}
-          page={page}
-          zoom={zoom}
-          settingsOpen={settingsOpen}
-          onOpenSettings={() => setSettingsOpen((open) => !open)}
-          onExportPdf={() => void exportPdf()}
-        />
+        {reviewing ? (
+          <div className="word-status" aria-label="审阅状态">
+            <span className="word-status__item">审阅模式</span>
+            <span className="word-status__item">{dirty ? '未保存' : '已保存'}</span>
+            <span className="word-status__spacer" />
+            <span className="word-status__item word-status__font">{settings.reviewAuthor}</span>
+          </div>
+        ) : (
+          <StatusBar
+            format={format}
+            readOnly={readOnly}
+            dirty={dirty}
+            saveState={saveState}
+            fontStatus={fontStatus}
+            page={page}
+            zoom={zoom}
+            settingsOpen={settingsOpen}
+            onOpenSettings={() => setSettingsOpen((open) => !open)}
+            onExportPdf={() => void exportPdf()}
+          />
+        )}
       </div>
     </div>
   )

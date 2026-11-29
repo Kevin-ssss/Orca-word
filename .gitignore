@@ -8,4 +8,3 @@ release/
 *.zip
 *.tsbuildinfo
 .orca/
-spike-dist/
