@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { WordSettings } from '../native/types'
+import { UI_TEXT } from './i18n'
 
 interface ViewSettingsProps {
   settings: WordSettings
@@ -9,6 +10,7 @@ interface ViewSettingsProps {
 
 export function ViewSettings({ settings, onChange, onClose }: ViewSettingsProps) {
   const panelRef = useRef<HTMLDivElement | null>(null)
+  const text = UI_TEXT[settings.language]
 
   useEffect(() => {
     const onPointerDown = (event: PointerEvent) => {
@@ -16,7 +18,7 @@ export function ViewSettings({ settings, onChange, onClose }: ViewSettingsProps)
       if (!target || panelRef.current?.contains(target)) {
         return
       }
-      if (target.closest('button')?.textContent?.trim() === '视图') {
+      if (target.closest('button')?.textContent?.trim() === text.view) {
         return
       }
       onClose()
@@ -33,7 +35,7 @@ export function ViewSettings({ settings, onChange, onClose }: ViewSettingsProps)
       document.removeEventListener('pointerdown', onPointerDown, true)
       document.removeEventListener('keydown', onKeyDown)
     }
-  }, [onClose])
+  }, [onClose, text.view])
 
   return (
     <div
@@ -45,50 +47,66 @@ export function ViewSettings({ settings, onChange, onClose }: ViewSettingsProps)
     >
       <div className="word-settings__head">
         <span className="word-settings__title" id="word-view-settings-title">
-          视图
+          {text.view}
         </span>
-        <button type="button" className="word-settings__close" onClick={onClose} aria-label="关闭视图设置">
+        <button
+          type="button"
+          className="word-settings__close"
+          onClick={onClose}
+          aria-label={text.close}
+        >
           ×
         </button>
       </div>
 
       <label className="word-settings__row">
-        <span>主题</span>
+        <span>{text.language}</span>
+        <select
+          value={settings.language}
+          onChange={(event) => onChange('language', event.target.value as WordSettings['language'])}
+        >
+          <option value="zh-CN">{text.chinese}</option>
+          <option value="en">{text.english}</option>
+        </select>
+      </label>
+
+      <label className="word-settings__row">
+        <span>{text.theme}</span>
         <select
           value={settings.theme}
           onChange={(event) => onChange('theme', event.target.value as WordSettings['theme'])}
         >
-          <option value="auto">跟随 Orca</option>
-          <option value="light">浅色</option>
-          <option value="dark">深色</option>
+          <option value="auto">{text.followOrca}</option>
+          <option value="light">{text.light}</option>
+          <option value="dark">{text.dark}</option>
         </select>
       </label>
 
       <label className="word-settings__row">
-        <span>纸张</span>
+        <span>{text.paper}</span>
         <select
           value={settings.paper}
           onChange={(event) => onChange('paper', event.target.value as WordSettings['paper'])}
         >
-          <option value="document">文档原色</option>
-          <option value="warm">暖色纸张</option>
-          <option value="dark">暗色纸张</option>
+          <option value="document">{text.documentPaper}</option>
+          <option value="warm">{text.warmPaper}</option>
+          <option value="dark">{text.darkPaper}</option>
         </select>
       </label>
 
       <label className="word-settings__row">
-        <span>工具栏</span>
+        <span>{text.density}</span>
         <select
           value={settings.density}
           onChange={(event) => onChange('density', event.target.value as WordSettings['density'])}
         >
-          <option value="comfortable">舒适</option>
-          <option value="compact">紧凑</option>
+          <option value="comfortable">{text.comfortable}</option>
+          <option value="compact">{text.compact}</option>
         </select>
       </label>
 
       <label className="word-settings__row">
-        <span>初始缩放</span>
+        <span>{text.zoom}</span>
         <span className="word-settings__zoom">
           <input
             type="range"
@@ -103,21 +121,21 @@ export function ViewSettings({ settings, onChange, onClose }: ViewSettingsProps)
       </label>
 
       <label className="word-settings__row">
-        <span>字体加载</span>
+        <span>{text.fontLoading}</span>
         <select
           value={settings.loadSystemFontBytes}
           onChange={(event) =>
             onChange('loadSystemFontBytes', event.target.value as WordSettings['loadSystemFontBytes'])
           }
         >
-          <option value="auto">本机字体</option>
-          <option value="always">加载字体字节</option>
-          <option value="never">不加载</option>
+          <option value="auto">{text.localFonts}</option>
+          <option value="always">{text.loadFontBytes}</option>
+          <option value="never">{text.noFontBytes}</option>
         </select>
       </label>
 
       <label className="word-settings__row">
-        <span>默认字体</span>
+        <span>{text.defaultFont}</span>
         <input
           type="text"
           value={settings.defaultDocumentFont}
@@ -127,7 +145,7 @@ export function ViewSettings({ settings, onChange, onClose }: ViewSettingsProps)
       </label>
 
       <label className="word-settings__row">
-        <span>修订作者</span>
+        <span>{text.author}</span>
         <input
           type="text"
           value={settings.reviewAuthor}
@@ -136,10 +154,7 @@ export function ViewSettings({ settings, onChange, onClose }: ViewSettingsProps)
         />
       </label>
 
-      <p className="word-settings__hint">
-        标尺、修订视图和评论栏开关在编辑器工具栏中。更完整的设置位于 Settings →
-        Plugins → Orca Word；这里修改的选项会立即保存。
-      </p>
+      <p className="word-settings__hint">{text.hint}</p>
     </div>
   )
 }

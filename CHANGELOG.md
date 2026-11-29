@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.0.1 — 2026-11-29
+
+- Fixed table column and row insertion failing with
+  `Unclassified native text is unavailable in this session.` Table commands
+  now go through Folio document operations instead of raw host transactions.
+- Added Chinese/English interface switch, persisted in settings.
+- Added language and settings buttons to the compact font row.
+- Localized remaining English hover titles and aria labels for Add comment and
+  table row/column actions.
+- Kept the status-bar zoom controls visible in both languages.
+- Updated Folio to 0.42.6 / 0.87.0.
+
 ## 3.0.0 — 2026-11-29
 
 - Replaced the dual-editor review overlay with a single Folio editing surface.

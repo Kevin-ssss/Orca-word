@@ -243,7 +243,28 @@ body {
   padding: 0 8px;
 }
 
-.word-fontbar :is(select, input):focus-visible {
+.word-fontbar__icon {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--word-field-border);
+  border-radius: 4px;
+  background: var(--word-field-bg);
+  color: var(--word-ribbon-fg);
+  cursor: pointer;
+  font: 600 11px/1 var(--word-font);
+  padding: 0;
+}
+
+.word-fontbar__icon:hover {
+  border-color: var(--word-accent);
+  background: var(--word-field-hover);
+}
+
+.word-fontbar :is(select, input, button):focus-visible {
   border-color: var(--word-accent);
   outline: 2px solid var(--word-accent);
   outline-offset: -2px;
@@ -377,7 +398,10 @@ body {
 /* Zoom lives in the status bar; the static percentage also appears there.
    Reclaiming this group keeps the font/size row stable when selection
    formatting changes. */
-.word-shell [data-folio-toolbar="true"] [role="group"][aria-label="缩放"] {
+.word-shell [data-folio-toolbar="true"] :is(
+  [role="group"][aria-label="缩放"],
+  [role="group"][aria-label="Zoom"]
+) {
   display: none !important;
 }
 

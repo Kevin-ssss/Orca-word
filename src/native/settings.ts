@@ -8,6 +8,7 @@ function number(value: unknown, fallback: number, minimum: number, maximum: numb
 
 function normalize(raw: Record<string, unknown>): WordSettings {
   return {
+    language: raw.language === 'en' ? 'en' : 'zh-CN',
     theme:
       raw.theme === 'light' || raw.theme === 'dark' || raw.theme === 'auto'
         ? raw.theme

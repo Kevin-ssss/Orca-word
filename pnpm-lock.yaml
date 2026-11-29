@@ -186,11 +186,11 @@ importers:
   .:
     dependencies:
       '@stll/folio-core':
-        specifier: 0.86.4
-        version: 0.86.4(prosemirror-commands@1.7.2)(prosemirror-dropcursor@1.8.4)(prosemirror-gapcursor@1.4.1)(prosemirror-history@1.5.2)(prosemirror-keymap@1.2.3)(prosemirror-model@1.25.11)(prosemirror-state@1.4.4)(prosemirror-tables@1.8.5)(prosemirror-transform@1.12.7)(prosemirror-view@1.44.0)(typescript@7.0.2)(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
+        specifier: 0.87.0
+        version: 0.87.0(prosemirror-commands@1.7.2)(prosemirror-dropcursor@1.8.4)(prosemirror-gapcursor@1.4.1)(prosemirror-history@1.5.2)(prosemirror-keymap@1.2.3)(prosemirror-model@1.25.11)(prosemirror-state@1.4.4)(prosemirror-tables@1.8.5)(prosemirror-transform@1.12.7)(prosemirror-view@1.44.0)(typescript@7.0.2)(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
       '@stll/folio-react':
-        specifier: 0.42.5
-        version: 0.42.5(prosemirror-commands@1.7.2)(prosemirror-dropcursor@1.8.4)(prosemirror-gapcursor@1.4.1)(prosemirror-history@1.5.2)(prosemirror-keymap@1.2.3)(prosemirror-model@1.25.11)(prosemirror-state@1.4.4)(prosemirror-tables@1.8.5)(prosemirror-transform@1.12.7)(prosemirror-view@1.44.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@7.0.2)(use-intl@4.15.1(@types/react@19.3.0)(react@19.3.0))(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
+        specifier: 0.42.6
+        version: 0.42.6(prosemirror-commands@1.7.2)(prosemirror-dropcursor@1.8.4)(prosemirror-gapcursor@1.4.1)(prosemirror-history@1.5.2)(prosemirror-keymap@1.2.3)(prosemirror-model@1.25.11)(prosemirror-state@1.4.4)(prosemirror-tables@1.8.5)(prosemirror-transform@1.12.7)(prosemirror-view@1.44.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@7.0.2)(use-intl@4.15.1(@types/react@19.3.0)(react@19.3.0))(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
       fflate:
         specifier: ^0.8.3
         version: 0.8.3
@@ -420,11 +420,11 @@ packages:
   '@stll/conditions@0.4.1':
     resolution: {integrity: sha512-EbxB7BJAU1CLkdLJhLkJRlBqJ9RWi67FTPXY9L20Z9s+GWX03+rbRT5fFqGx9/y1+B0w7cK0dlsJ84wmP79CRA==}
 
-  '@stll/docx-core@0.51.6':
-    resolution: {integrity: sha512-p822vd6lYIr9AelvR0jkENh0QsL+iBQVVpD/6yknWNoXcb3/YaXynoBKxya2Rwrjt27Z1FIJv1MB8HkvJvMh9Q==}
+  '@stll/docx-core@0.51.8':
+    resolution: {integrity: sha512-ZqKLY9fZhMfwnpAneohnwLzSD28RCfdNY68pA0+Ba0EQB5DGBF/MKrqSIiETN+yYfKXKNMgIyNsj5oCkbXiDpQ==}
 
-  '@stll/folio-core@0.86.4':
-    resolution: {integrity: sha512-0XVtG3OkKO0eawAZVcIjyljRKOTSoXDti0mB6bXUlvejgLEdmnWJ55va4CUuigeKAB2m0SX0jRkKbILjCnqe0w==}
+  '@stll/folio-core@0.87.0':
+    resolution: {integrity: sha512-MxcfMhUdqJR7wSpJ/g1nJE0gpiqQrUYTwTD+w7dBQ3Q0YXYdE2Jf2073dMF2m5BFqM5gPVAynpqDIr1IhbAuvQ==}
     peerDependencies:
       prosemirror-commands: ^1.7.2
       prosemirror-dropcursor: ^1.8.4
@@ -442,8 +442,8 @@ packages:
   '@stll/folio-fonts@0.1.0':
     resolution: {integrity: sha512-5ZlR76tV4qFJXit2nhYdgacIgncyixfDKbL2U9AvI6QbVGEQVbPvuZNPnrdII1niQdxdSiT6Pd1xfcmkTP1UNA==}
 
-  '@stll/folio-react@0.42.5':
-    resolution: {integrity: sha512-dD28Krik2a+iEQBPZwZjsvEWlVOJxteLtNk/l8+tTTTVY0anwXbEpE5DmDK2CAVElM04bvoRLhFVPRZAZ4WgvA==}
+  '@stll/folio-react@0.42.6':
+    resolution: {integrity: sha512-K+q7NAepwlAQe2+Gbk5rZbCvE2ARj0WcGCGnNjmNSHQyoF2T8jSja92Up979XVVaGVwIjTBlj7448CQvjRMlMQ==}
     peerDependencies:
       prosemirror-commands: ^1.7.1
       prosemirror-dropcursor: ^1.8.2
@@ -1050,7 +1050,7 @@ snapshots:
     transitivePeerDependencies:
       - typescript
 
-  '@stll/docx-core@0.51.6':
+  '@stll/docx-core@0.51.8':
     dependencies:
       '@stll/utf8-boundaries': 0.2.0
       better-result: 3.0.1
@@ -1058,9 +1058,9 @@ snapshots:
     transitivePeerDependencies:
       - fast-check
 
-  '@stll/folio-core@0.86.4(prosemirror-commands@1.7.2)(prosemirror-dropcursor@1.8.4)(prosemirror-gapcursor@1.4.1)(prosemirror-history@1.5.2)(prosemirror-keymap@1.2.3)(prosemirror-model@1.25.11)(prosemirror-state@1.4.4)(prosemirror-tables@1.8.5)(prosemirror-transform@1.12.7)(prosemirror-view@1.44.0)(typescript@7.0.2)(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)':
+  '@stll/folio-core@0.87.0(prosemirror-commands@1.7.2)(prosemirror-dropcursor@1.8.4)(prosemirror-gapcursor@1.4.1)(prosemirror-history@1.5.2)(prosemirror-keymap@1.2.3)(prosemirror-model@1.25.11)(prosemirror-state@1.4.4)(prosemirror-tables@1.8.5)(prosemirror-transform@1.12.7)(prosemirror-view@1.44.0)(typescript@7.0.2)(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)':
     dependencies:
-      '@stll/docx-core': 0.51.6
+      '@stll/docx-core': 0.51.8
       '@stll/template-conditions': 0.7.0(typescript@7.0.2)
       '@stll/utf8-boundaries': 0.2.0
       better-result: 3.0.1
@@ -1087,10 +1087,10 @@ snapshots:
 
   '@stll/folio-fonts@0.1.0': {}
 
-  '@stll/folio-react@0.42.5(prosemirror-commands@1.7.2)(prosemirror-dropcursor@1.8.4)(prosemirror-gapcursor@1.4.1)(prosemirror-history@1.5.2)(prosemirror-keymap@1.2.3)(prosemirror-model@1.25.11)(prosemirror-state@1.4.4)(prosemirror-tables@1.8.5)(prosemirror-transform@1.12.7)(prosemirror-view@1.44.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@7.0.2)(use-intl@4.15.1(@types/react@19.3.0)(react@19.3.0))(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)':
+  '@stll/folio-react@0.42.6(prosemirror-commands@1.7.2)(prosemirror-dropcursor@1.8.4)(prosemirror-gapcursor@1.4.1)(prosemirror-history@1.5.2)(prosemirror-keymap@1.2.3)(prosemirror-model@1.25.11)(prosemirror-state@1.4.4)(prosemirror-tables@1.8.5)(prosemirror-transform@1.12.7)(prosemirror-view@1.44.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@7.0.2)(use-intl@4.15.1(@types/react@19.3.0)(react@19.3.0))(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)':
     dependencies:
       '@base-ui/react': 1.9.0(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
-      '@stll/folio-core': 0.86.4(prosemirror-commands@1.7.2)(prosemirror-dropcursor@1.8.4)(prosemirror-gapcursor@1.4.1)(prosemirror-history@1.5.2)(prosemirror-keymap@1.2.3)(prosemirror-model@1.25.11)(prosemirror-state@1.4.4)(prosemirror-tables@1.8.5)(prosemirror-transform@1.12.7)(prosemirror-view@1.44.0)(typescript@7.0.2)(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
+      '@stll/folio-core': 0.87.0(prosemirror-commands@1.7.2)(prosemirror-dropcursor@1.8.4)(prosemirror-gapcursor@1.4.1)(prosemirror-history@1.5.2)(prosemirror-keymap@1.2.3)(prosemirror-model@1.25.11)(prosemirror-state@1.4.4)(prosemirror-tables@1.8.5)(prosemirror-transform@1.12.7)(prosemirror-view@1.44.0)(typescript@7.0.2)(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
       '@stll/folio-fonts': 0.1.0
       '@stll/utf8-boundaries': 0.2.0
       '@types/react': 19.3.0

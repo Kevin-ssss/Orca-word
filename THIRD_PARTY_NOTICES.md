@@ -9,8 +9,8 @@ directory and linked below.
 
 | Package | Version | License | Source |
 |---|---|---|---|
-| `@stll/folio-react` | 0.42.5 | Apache-2.0 | https://github.com/stella/folio |
-| `@stll/folio-core` | 0.86.4 | Apache-2.0 | https://github.com/stella/folio |
+| `@stll/folio-react` | 0.42.6 | Apache-2.0 | https://github.com/stella/folio |
+| `@stll/folio-core` | 0.87.0 | Apache-2.0 | https://github.com/stella/folio |
 | `@stll/folio-fonts` | 0.1.0 | OFL-1.1 AND Apache-2.0 | https://github.com/stella/folio |
 | `react` | 19.3.0 | MIT | https://github.com/facebook/react |
 | `react-dom` | 19.3.0 | MIT | https://github.com/facebook/react |
