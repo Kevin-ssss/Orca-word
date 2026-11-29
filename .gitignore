@@ -8,3 +8,4 @@ release/
 *.zip
 *.tsbuildinfo
 .orca/
+web/full-test.html
