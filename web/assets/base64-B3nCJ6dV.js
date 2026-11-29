@@ -1,1 +1,0 @@
-import{n as e}from"./dist-1Su_5BIj.js";var t=(t,n)=>`data:${n};base64,${e(t)}`;export{t};

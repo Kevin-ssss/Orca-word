@@ -1,1 +1,0 @@
-var e=(e,t)=>t>0?e[t-1]:void 0;export{e as t};

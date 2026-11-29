@@ -1,5 +1,5 @@
-import { blankDocumentBytes } from '@docx-editor.dev/core'
-import { unzipSync, zipSync } from 'fflate'
+import { createDocx, createEmptyDocument } from '@stll/folio-react'
+import { unzipSync } from 'fflate'
 
 const CRITICAL_ENTRIES = ['[Content_Types].xml', '_rels/.rels', 'word/document.xml']
 const MACRO_ENTRY = 'word/vbaProject.bin'
@@ -19,28 +19,20 @@ export function copyName(fileType: string | undefined): string {
 }
 
 /**
- * Word's blank package defaults to Calibri. For a new Chinese document that is
- * the wrong default, so replace the docDefaults face before the first save.
- * The template is the engine's own, and only that one attribute group changes.
+ * Build the new-document package with Folio's own model. Only the docDefaults
+ * face changes, so the default Chinese face is not left as Calibri.
  */
 export async function createBlankDocument(fontFamily: string): Promise<Uint8Array> {
-  const template = new Uint8Array(await blankDocumentBytes())
+  const document = createEmptyDocument()
   const family = fontFamily.trim()
-  if (family.length === 0) {
-    return template
+  const font = document.package.styles?.docDefaults?.rPr?.fontFamily
+  if (family.length > 0 && font) {
+    font.ascii = family
+    font.hAnsi = family
+    font.eastAsia = family
+    font.cs = family
   }
-  const escaped = family.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
-  const files = unzipSync(template)
-  const styles = new TextDecoder().decode(files['word/styles.xml'])
-  const next = styles.replaceAll(
-    'w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"',
-    `w:ascii="${escaped}" w:hAnsi="${escaped}" w:eastAsia="${escaped}" w:cs="${escaped}"`
-  )
-  if (next === styles) {
-    return template
-  }
-  files['word/styles.xml'] = new TextEncoder().encode(next)
-  return zipSync(files, { level: 6 })
+  return new Uint8Array(await createDocx(document))
 }
 
 /**

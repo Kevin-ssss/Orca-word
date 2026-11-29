@@ -2,8 +2,8 @@
   "manifestVersion": 2,
   "id": "word",
   "name": "Orca Word",
-  "version": "2.1.0",
-  "description": "在 Orca 原生编辑器标签页里查看和编辑 Word 文档；.doc 由本机 LibreOffice 兼容转换，支持 PDF 导出。",
+  "version": "3.0.0",
+  "description": "在 Orca 原生编辑器标签页里使用单一 Folio 界面编辑、批注和修订 Word 文档；.doc 由本机 LibreOffice 兼容转换，支持 PDF 导出。",
   "engines": { "orca": ">=1.4.248" },
   "execution": "trusted-worker",
   "pluginApi": 1,
@@ -56,27 +56,13 @@
         "default": "comfortable"
       },
       {
-        "key": "showMenuBar",
-        "title": "显示菜单栏",
-        "description": "在工具栏上方显示 File / Format / Insert 菜单。",
-        "type": "boolean",
-        "default": false
-      },
-      {
-        "key": "showRuler",
-        "title": "显示标尺",
-        "description": "在页面上方显示水平标尺。",
-        "type": "boolean",
-        "default": false
-      },
-      {
         "key": "zoom",
-        "title": "默认缩放（%）",
-        "description": "窗口足够宽时使用的显示比例；变窄时自动缩小。",
+        "title": "初始缩放（%）",
+        "description": "编辑器打开时的显示比例；也可以用状态栏的 − / + 调整。",
         "type": "number",
         "minimum": 60,
         "maximum": 200,
-        "default": 120
+        "default": 100
       },
       {
         "key": "defaultDocumentFont",
@@ -89,18 +75,18 @@
       {
         "key": "reviewAuthor",
         "title": "修订作者",
-        "description": "审阅模式里新建评论和修订记录使用的作者名称。",
+        "description": "评论和修订记录使用的作者名称。",
         "type": "string",
         "maxLength": 80,
         "default": "Kevin-ssss"
       },
       {
         "key": "loadSystemFontBytes",
-        "title": "加载系统字体字节",
-        "description": "自动时按文档实际使用的字体读取系统字体，保证分页与 Word 一致；从不时使用估算分页。",
+        "title": "字体加载",
+        "description": "本机字体排版通常最接近 Word；只有需要校验分页差异时才加载系统字体字节。",
         "type": "string",
         "enum": ["auto", "always", "never"],
-        "enumLabels": ["自动", "始终", "从不"],
+        "enumLabels": ["本机字体", "加载字体字节", "不加载"],
         "default": "auto"
       },
       {

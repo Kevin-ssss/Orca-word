@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client'
-import '@docx-editor.dev/core/styles/editor.css'
+import '@stll/folio-react/standalone.css'
 import './theme.css'
 import { App } from './App'
 

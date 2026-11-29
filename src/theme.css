@@ -1,8 +1,6 @@
-/* Orca Word chrome.
-   Surfaces and text come from Orca's frame tokens. The editor ribbon follows
-   Word's theme hierarchy: a neutral ribbon, raised fields, one accent for
-   focus and selection, and a document page that keeps its own colours unless
-   the paper setting says otherwise. */
+/* Orca Word chrome and Folio surface tokens. Orca supplies the outer palette;
+   the editor uses Word's neutral ribbon, one Fluent accent, and a document
+   sheet whose colour follows the paper setting rather than the app theme. */
 
 :root {
   color-scheme: light;
@@ -37,8 +35,6 @@ body {
   --word-border: var(--orca-border, #e5e5e5);
   --word-font: var(--orca-font-sans, system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif);
 
-  /* Word's chrome palette. These are semantic slots, not document colours:
-     ribbon, raised fields, menus, dividers, icons and one accent. */
   --word-ribbon-bg: #f3f2f1;
   --word-tab-bg: #f3f2f1;
   --word-status-bg: #f3f2f1;
@@ -56,7 +52,6 @@ body {
   --word-ribbon-icon: #424242;
   --word-divider: #dedcd9;
 
-  /* Word's Fluent accent: #0f6cbd on light, #479ef5 on dark. */
   --word-accent: #0f6cbd;
   --word-accent-hover: #115ea3;
   --word-accent-fg: #fff;
@@ -67,10 +62,12 @@ body {
   --word-warn: #9d5d00;
   --word-success: #107c10;
   --word-shadow: 0 10px 28px rgb(0 0 0 / 0.16), 0 2px 8px rgb(0 0 0 / 0.08);
-  --word-toolbar-height: 40px;
-  --word-menubar-height: 30px;
+  --word-toolbar-height: 48px;
   --word-control-height: 28px;
   --word-font-size: 13px;
+
+  --word-paper-bg: #fff;
+  --word-paper-fg: #262626;
 
   display: flex;
   height: 100dvh;
@@ -113,39 +110,61 @@ body {
   --word-shadow: 0 14px 36px rgb(0 0 0 / 0.5), 0 2px 10px rgb(0 0 0 / 0.32);
 }
 
-.word-shell[data-color-mode="light"] {
+.word-shell[data-theme-mode="light"] {
   color-scheme: light;
 }
 
-/* Explicit overrides. Auto mode above inherits Orca's current theme. */
-.word-shell[data-theme-mode="light"] {
-  --word-bg: #fff;
-  --word-surface: #fff;
-  --word-fg: #0a0a0a;
-  --word-muted: #f5f5f5;
-  --word-muted-fg: #737373;
-  --word-border: #e5e5e5;
-}
-
 .word-shell[data-theme-mode="dark"] {
+  color-scheme: dark;
   --word-bg: #0a0a0a;
   --word-surface: #171717;
   --word-fg: #fafafa;
   --word-muted: #262626;
   --word-muted-fg: #a1a1a1;
   --word-border: rgb(255 255 255 / 0.08);
+  --word-ribbon-bg: #262626;
+  --word-tab-bg: #292929;
+  --word-status-bg: #141414;
+  --word-canvas: #0a0a0a;
+  --word-field-bg: #2d2d2d;
+  --word-field-border: #5c5c5c;
+  --word-field-hover: #333333;
+  --word-menu-bg: #292929;
+  --word-menu-border: #3d3d3d;
+  --word-control-hover: #333333;
+  --word-control-active: #3d3d3d;
+  --word-control-pressed: #454545;
+  --word-ribbon-fg: #ffffff;
+  --word-ribbon-muted: #adadad;
+  --word-ribbon-icon: #d6d6d6;
+  --word-divider: #3d3d3d;
+  --word-accent: #479ef5;
+  --word-accent-hover: #62abf5;
+  --word-accent-soft: #0a2e4a;
+  --word-shadow: 0 14px 36px rgb(0 0 0 / 0.5), 0 2px 10px rgb(0 0 0 / 0.32);
+}
+
+.word-shell[data-paper="warm"] {
+  --word-paper-bg: #fbf7ee;
+  --word-paper-fg: #1a1510;
+  --word-canvas: #e7e1d6;
+}
+
+.word-shell[data-paper="dark"] {
+  --word-paper-bg: #262626;
+  --word-paper-fg: #f5f5f5;
+  --word-canvas: #101010;
 }
 
 .word-shell[data-density="compact"] {
-  --word-toolbar-height: 34px;
-  --word-menubar-height: 26px;
-  --word-control-height: 24px;
+  --word-toolbar-height: 42px;
   --word-font-size: 12px;
 }
 
-/* Orca's isolated webview only creates its native IME context for a real
-   editable element. This bridge takes one native focus, then hands focus back
-   to the engine surface; it is never visible or interactive. */
+.word-shell[data-color-mode="dark"][data-paper="warm"] {
+  --word-canvas: #171512;
+}
+
 .word-ime-bridge {
   position: fixed;
   z-index: -1;
@@ -170,7 +189,7 @@ body {
   overflow: hidden;
 }
 
-/* ---------- document editor ---------- */
+/* ---------- editor ---------- */
 
 .word-editor {
   position: relative;
@@ -182,580 +201,280 @@ body {
   background: var(--word-canvas);
 }
 
-/* ---------- review mode ---------- */
-
-.word-review {
-  display: flex;
+.word-editor > .word-folio {
+  width: 100%;
   min-height: 0;
   flex: 1 1 auto;
-  flex-direction: column;
-  overflow: hidden;
-  background: var(--word-canvas);
 }
 
-.word-review__bar {
-  display: flex;
+/* At narrow desktop widths Folio puts its font group in the overflow menu.
+   Keep the two primary font controls in a compact quick-access row instead. */
+.word-fontbar {
+  display: none;
+  box-sizing: border-box;
   min-height: 36px;
   flex: 0 0 auto;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   border-bottom: 1px solid var(--word-divider);
   background: var(--word-ribbon-bg);
+  padding: 4px 8px;
+}
+
+.word-fontbar__family {
+  width: min(220px, 30vw);
+  height: 28px;
+  border: 1px solid var(--word-field-border);
+  border-radius: 4px;
+  background: var(--word-field-bg);
   color: var(--word-ribbon-fg);
-  font-size: 12px;
-  padding: 4px 10px;
+  font: 400 12px/1 var(--word-font);
+  padding: 0 8px;
 }
 
-.word-review__title {
-  font-weight: 650;
+.word-fontbar__size {
+  width: 72px;
+  height: 28px;
+  border: 1px solid var(--word-field-border);
+  border-radius: 4px;
+  background: var(--word-field-bg);
+  color: var(--word-ribbon-fg);
+  font: 400 12px/1 var(--word-font);
+  padding: 0 8px;
 }
 
-.word-review__hint,
-.word-review__author {
-  color: var(--word-ribbon-muted);
+.word-fontbar :is(select, input):focus-visible {
+  border-color: var(--word-accent);
+  outline: 2px solid var(--word-accent);
+  outline-offset: -2px;
 }
 
-.word-review__body {
-  display: flex;
+@media (max-width: 1399px) {
+  .word-fontbar {
+    display: flex;
+  }
+
+  .word-shell [data-folio-toolbar="true"] [role="group"][aria-label="字体"] {
+    display: none !important;
+  }
+}
+
+.word-folio.folio-root {
+  height: 100%;
   min-height: 0;
-  flex: 1 1 auto;
-  overflow: hidden;
 }
 
-.folio-review-editor {
-  display: flex;
-  width: 100%;
-  min-height: 0;
-  flex: 1 1 auto;
-}
+/* Map Folio / shadcn tokens onto the Word palette. The editor owns page
+   rendering; the outer app owns ribbon, status and banners. */
+.word-shell .word-editor .folio-root {
+  --background: var(--word-ribbon-bg);
+  --foreground: var(--word-ribbon-fg);
+  --card: var(--word-menu-bg);
+  --card-foreground: var(--word-ribbon-fg);
+  --popover: var(--word-menu-bg);
+  --popover-foreground: var(--word-ribbon-fg);
+  --primary: var(--word-accent);
+  --primary-foreground: var(--word-accent-fg);
+  --secondary: var(--word-field-hover);
+  --secondary-foreground: var(--word-ribbon-fg);
+  --muted: var(--word-muted);
+  --muted-foreground: var(--word-ribbon-muted);
+  --accent: var(--word-control-hover);
+  --accent-foreground: var(--word-ribbon-fg);
+  --destructive: var(--word-danger);
+  --destructive-foreground: var(--word-danger);
+  --info: var(--word-accent);
+  --info-foreground: var(--word-accent);
+  --success: var(--word-success);
+  --success-foreground: var(--word-success);
+  --warning: var(--word-warn);
+  --warning-foreground: var(--word-warn);
+  --highlight: color-mix(in srgb, var(--word-accent) 22%, transparent);
+  --highlight-foreground: var(--word-ribbon-fg);
+  --border: var(--word-divider);
+  --input: var(--word-field-border);
+  --ring: var(--word-accent);
 
-.folio-review-editor > * {
-  width: 100%;
-  min-height: 0;
-  flex: 1 1 auto;
-}
-
-/* Folio's dark theme darkens the paper too. The review mode follows the
-   plugin's paper setting: the default and warm papers stay light, while the
-   outer canvas and chrome remain dark. */
-.word-review[data-paper="document"] .folio-review-editor.dark .layout-page {
-  --doc-page: #fff;
-  --doc-canvas-text: #262626;
-  background-color: #fff !important;
-  color: #262626 !important;
-}
-
-.word-review[data-paper="warm"] .folio-review-editor .layout-page {
-  --doc-page: #fbf7ee;
-  --doc-canvas-text: #1a1510;
-  background-color: #fbf7ee !important;
-  color: #1a1510 !important;
-}
-
-.word-review[data-paper="dark"] .folio-review-editor:not(.dark) .layout-page {
-  --doc-page: #262626;
-  --doc-canvas-text: #f5f5f5;
-  background-color: #262626 !important;
-  color: #f5f5f5 !important;
-}
-
-/* Map the engine's chrome tokens onto the Word palette. The selector must
-   outrank the engine's own `.docx-editor` declarations; otherwise its light
-   defaults win and the toolbar paints dark text on the dark ribbon. */
-.word-shell .docx-editor {
-  --doc-bg: var(--word-canvas);
+  --doc-page: var(--word-paper-bg);
+  --doc-canvas: var(--word-canvas);
+  --doc-canvas-text: var(--word-paper-fg);
+  --doc-canvas-surface: var(--word-canvas);
+  --doc-bg: var(--word-ribbon-bg);
   --doc-bg-subtle: var(--word-field-hover);
+  --doc-bg-muted: var(--word-field-hover);
   --doc-bg-hover: var(--word-control-hover);
   --doc-bg-input: var(--word-field-bg);
-  --doc-surface: var(--word-menu-bg);
-  --doc-surface-hover: var(--word-field-hover);
-  --doc-surface-muted: var(--word-field-bg);
-  --doc-card: var(--word-menu-bg);
-  --doc-card-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 2px 6px rgb(0 0 0 / 0.06);
-  --doc-card-shadow-strong: var(--word-shadow);
-  --doc-primary: var(--word-accent);
-  --doc-on-primary: var(--word-accent-fg);
-  --doc-primary-hover: var(--word-accent-hover);
-  --doc-primary-light: var(--word-accent-soft);
-  --doc-accent: var(--word-accent);
-  --doc-accent-bg: var(--word-accent-soft);
-  --doc-toggle-active-bg: var(--word-control-active);
-  --doc-toggle-active-fg: var(--word-ribbon-fg);
   --doc-text: var(--word-ribbon-fg);
   --doc-text-muted: var(--word-ribbon-muted);
   --doc-text-subtle: var(--word-ribbon-muted);
   --doc-text-placeholder: var(--word-ribbon-muted);
   --doc-border: var(--word-divider);
-  --doc-border-light: var(--word-divider);
-  --doc-border-strong: var(--word-field-border);
-  --doc-border-dark: var(--word-field-border);
   --doc-border-input: var(--word-field-border);
-  --doc-focus-ring: var(--word-accent);
-  --doc-caret: #111;
-  --doc-caret-contrast: #fff;
-  --doc-link: var(--word-accent);
-  --doc-popover-bg: var(--word-menu-bg);
-  --doc-popover-fg: var(--word-ribbon-fg);
-  --doc-overlay: rgb(0 0 0 / 0.32);
-  --doc-scrollbar-track: transparent;
-  --doc-scrollbar-thumb: var(--word-divider);
-  --doc-scrollbar-thumb-hover: var(--word-ribbon-muted);
-  --doc-danger: var(--word-danger);
-  --doc-destructive: var(--word-danger);
+  --doc-border-dark: var(--word-field-border);
+  --doc-primary: var(--word-accent);
+  --doc-primary-hover: var(--word-accent-hover);
+  --doc-primary-light: var(--word-accent-soft);
   --doc-error: var(--word-danger);
-  --doc-error-bg: color-mix(in srgb, var(--word-danger) 12%, transparent);
-  --doc-destructive-hover-bg: color-mix(in srgb, var(--word-danger) 18%, transparent);
   --doc-success: var(--word-success);
-  --doc-success-bg: color-mix(in srgb, var(--word-success) 12%, transparent);
-  --doc-warning: var(--word-warn);
-  --doc-warning-bg: color-mix(in srgb, var(--word-warn) 14%, transparent);
-  --doc-warning-text: var(--word-warn);
+  --doc-link: var(--word-accent);
+  --doc-selection: var(--word-selection);
+  --doc-selection-dark-bg: var(--word-selection);
+  --doc-find-highlight: color-mix(in srgb, #facc15 55%, transparent);
+  --doc-find-current: color-mix(in srgb, #f97316 65%, transparent);
+  --doc-image-selection: var(--word-accent);
+  --doc-image-selection-muted: color-mix(in srgb, var(--word-accent) 12%, transparent);
+  --doc-handle-border: var(--word-paper-bg);
+  --doc-dimension-bg: color-mix(in srgb, var(--word-ribbon-fg) 75%, transparent);
+  --doc-dimension-text: var(--word-paper-bg);
+  --doc-focus-ring: color-mix(in srgb, var(--word-accent) 22%, transparent);
+  --doc-shadow-sm: color-mix(in srgb, var(--word-ribbon-fg) 15%, transparent);
+  --doc-shadow-md: color-mix(in srgb, var(--word-ribbon-fg) 24%, transparent);
+  --doc-shadow-lg: color-mix(in srgb, var(--word-ribbon-fg) 28%, transparent);
+  --doc-comment-bg: color-mix(in srgb, var(--word-accent) 9%, var(--word-paper-bg));
+  --doc-comment-border: color-mix(in srgb, var(--word-accent) 38%, var(--word-divider));
   --doc-font-ui: var(--word-font);
   --doc-dialog-font-family: var(--word-font);
-  --doc-page-bg: #fff;
-  --doc-page-bg-rendered: #fff;
-  --doc-page-text: #000;
   --doc-page-gap: var(--word-canvas);
   --doc-hf-dim-opacity: 0.55;
-  --doc-selection: var(--word-selection);
-  --doc-cell-selection: color-mix(in srgb, var(--word-accent) 22%, transparent);
 }
 
-/* The document keeps Word's own colours by default. Only the paper setting
-   changes the sheet, never the Orca theme. */
-.word-shell[data-paper="warm"] .word-editor .docx-editor {
-  --doc-page-bg: #fbf7ee;
-  --doc-page-bg-rendered: #fbf7ee;
-  --doc-page-text: #1a1510;
-  --doc-caret: #1a1510;
-  --doc-selection: rgb(15 108 189 / 0.26);
+.word-shell .word-folio,
+.word-shell .word-folio:hover {
+  background: var(--word-canvas);
 }
 
-.word-shell[data-paper="dark"] .word-editor .docx-editor {
-  --doc-page-bg: #262626;
-  --doc-page-bg-rendered: #262626;
-  --doc-page-text: #000;
-  --doc-caret: #e8e8e8;
-  --doc-caret-contrast: #111;
-  --doc-link: #479ef5;
-  --doc-selection: rgb(71 158 245 / 0.34);
-  --doc-cell-selection: rgb(71 158 245 / 0.26);
+/* The page sheet and the ribbon share Folio's --doc-page slot. The toolbar
+   must keep the ribbon surface, while the paper keeps its own colour. */
+.word-shell [data-folio-toolbar="true"] {
+  height: var(--word-toolbar-height) !important;
+  min-height: var(--word-toolbar-height) !important;
+  border-bottom-color: var(--word-divider) !important;
+  background: var(--word-ribbon-bg) !important;
+  color: var(--word-ribbon-fg);
+  padding-inline: 8px;
 }
 
-.word-shell[data-paper="dark"] .word-editor .docx-page-content {
-  filter: invert(1) hue-rotate(180deg) contrast(0.92);
-}
-
-.word-shell[data-paper="dark"] .word-editor .docx-page-content [data-highlight] {
-  filter: invert(1) hue-rotate(180deg);
-}
-
-.word-shell[data-paper="dark"] .word-editor .docx-page-content :is([data-no-color-invert], canvas, img, svg, video) {
-  filter: invert(1) hue-rotate(180deg);
-}
-
-/* The engine paints its caret as a DOM overlay. Its colour follows the paper,
-   not the chrome theme: dark mode on a white sheet must keep a black caret.
-   `!important` covers a page whose inherited token was recoloured elsewhere. */
-.word-shell[data-paper="document"] .word-editor .docx-editor-one-surface__caret,
-.word-shell[data-paper="warm"] .word-editor .docx-editor-one-surface__caret {
-  background: #111 !important;
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.65) !important;
-}
-
-.word-shell[data-paper="dark"] .word-editor .docx-editor-one-surface__caret {
-  background: #e8e8e8 !important;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.6) !important;
-}
-
-/* When the overlay is suppressed (content controls, field widgets, some
-   selections), the engine falls back to the native caret. Keep that fallback
-   black on white or warm paper; the engine's inline transparent still wins
-   while the overlay is active. */
-.word-shell[data-paper="document"] .word-editor :is(.docx-run-dark-bg, .docx-run-highlighted)[contenteditable="true"],
-.word-shell[data-paper="warm"] .word-editor :is(.docx-run-dark-bg, .docx-run-highlighted)[contenteditable="true"] {
-  caret-color: #111;
-}
-
-/* The system I-beam follows the OS theme and can arrive white in dark mode.
-   Paint an explicit high-contrast beam over the paper instead. The engine sets
-   cursor:text on the paragraph and page-content descendants, so target those. */
-.word-shell[data-paper="document"] .word-editor :is(.docx-page-content, .docx-paragraph-editable),
-.word-shell[data-paper="warm"] .word-editor :is(.docx-page-content, .docx-paragraph-editable) {
-  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M5 1h6v2H9v10h2v2H5v-2h2V3H5z' fill='%23000' stroke='%23fff' stroke-width='1'/%3E%3C/svg%3E") 8 8, text;
-}
-
-.word-shell[data-paper="dark"] .word-editor :is(.docx-page-content, .docx-paragraph-editable) {
-  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M5 1h6v2H9v10h2v2H5v-2h2V3H5z' fill='%23fff' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E") 8 8, text;
-}
-
-/* Header/footer hover hints use the same neutral raised surface as menus and
-   tooltips instead of the engine's accent-tinted defaults. */
-.word-shell .word-editor .docx-hf--placeholder:hover {
-  background: color-mix(in srgb, var(--word-control-hover) 60%, transparent);
+.word-shell [data-folio-toolbar="true"] button,
+.word-shell [data-folio-toolbar="true"] [role="button"] {
   border-radius: 4px;
 }
 
-.word-shell .word-editor .docx-hf--placeholder:hover::after,
-.word-shell .word-editor .docx-hf-edit-hint::after {
-  background: var(--word-menu-bg);
-  border: 1px solid var(--word-menu-border);
-  border-radius: 6px;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
-  color: var(--word-muted-fg);
-  font: 500 11px/1.6 var(--word-font);
-  padding: 2px 8px;
+/* The built-in responsive bar puts the font/size group in a menu once the
+   primary groups exceed its width. Word keeps that group visible at normal
+   desktop widths, so trim the style trigger instead of hiding font controls. */
+.word-shell [data-folio-toolbar="true"] .folio-style-picker {
+  width: 104px !important;
 }
 
-.word-shell .word-editor .docx-hf--placeholder[data-docx-hf="header"]:hover::after {
-  content: "双击添加页眉";
+.word-shell [data-folio-toolbar="true"] [aria-label="切换修订"] {
+  min-width: 92px !important;
 }
 
-.word-shell .word-editor .docx-hf--placeholder[data-docx-hf="footer"]:hover::after {
-  content: "双击添加页脚";
+.word-shell [data-folio-toolbar="true"] [aria-label="切换修订"] + button {
+  width: 112px !important;
 }
 
-.word-shell .word-editor .docx-hf-edit-hint[data-docx-hf-hint="header"]::after {
-  content: "双击编辑页眉";
+/* Zoom lives in the status bar; the static percentage also appears there.
+   Reclaiming this group keeps the font/size row stable when selection
+   formatting changes. */
+.word-shell [data-folio-toolbar="true"] [role="group"][aria-label="缩放"] {
+  display: none !important;
 }
 
-.word-shell .word-editor .docx-hf-edit-hint[data-docx-hf-hint="footer"]::after {
-  content: "双击编辑页脚";
+/* The author filter is also available from the comments pane. Keep the
+   toolbar action, but render it at icon width so the font/size group stays
+   on the ribbon. */
+.word-shell [data-folio-toolbar="true"] button[aria-label="批注"][aria-haspopup="menu"] {
+  width: 32px !important;
+  min-width: 32px !important;
+  justify-content: center;
+  padding-inline: 0 !important;
 }
 
-/* ---------- menu bar ---------- */
-
-.word-editor > .docx-menubar {
-  position: relative;
-  z-index: 22;
-  display: flex;
-  box-sizing: border-box;
-  min-height: var(--word-menubar-height);
-  height: var(--word-menubar-height);
-  flex: 0 0 auto;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 0;
-  border-bottom: 1px solid var(--word-divider);
-  background: var(--word-tab-bg);
-  color: var(--word-ribbon-fg);
-  padding: 0 8px;
-  font: 400 var(--word-font-size)/1 var(--word-font);
-}
-
-.word-editor > .docx-menubar .docx-menubar__trigger {
-  height: calc(var(--word-menubar-height) - 6px);
-  border-radius: 4px;
-  color: var(--word-ribbon-fg);
-  font: inherit;
-  padding: 0 10px;
-}
-
-.word-editor > .docx-menubar .docx-menubar__menu-root {
-  flex: 0 0 auto;
-}
-
-.word-editor > .docx-menubar .docx-menubar__trigger:hover,
-.word-editor > .docx-menubar .docx-menubar__trigger[data-open] {
-  background: var(--word-control-hover);
-}
-
-.word-editor > .docx-menubar .docx-menubar__trigger:focus-visible {
-  outline: 2px solid var(--word-accent);
-  outline-offset: -2px;
-}
-
-/* ---------- ribbon ---------- */
-
-.word-toolbar {
-  position: relative;
-  z-index: 20;
-  display: flex;
-  box-sizing: border-box;
-  min-height: var(--word-toolbar-height);
-  flex: 0 0 auto;
-  align-items: center;
-  border-bottom: 1px solid var(--word-divider);
-  background: var(--word-ribbon-bg);
-  padding: 3px 8px;
-  overflow: visible;
-}
-
-.word-toolbar .docx-toolbar {
-  width: 100%;
-  min-height: calc(var(--word-control-height) + 4px);
-  align-items: center;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--word-ribbon-fg);
-  gap: 0;
-  padding: 0;
-  font: 400 var(--word-font-size) / 1.2 var(--word-font);
-}
-
-.word-toolbar .docx-toolbar__group {
-  gap: 1px;
-  padding: 0 2px;
-}
-
-.word-toolbar .docx-toolbar__group:empty {
+.word-shell [data-folio-toolbar="true"] button[aria-label="批注"][aria-haspopup="menu"] > span {
   display: none;
 }
 
-.word-toolbar .docx-toolbar__separator {
-  width: 1px;
-  height: 20px;
-  flex: none;
-  margin: 0 5px;
-  background: var(--word-divider);
+.word-shell [data-folio-toolbar="true"] [role="group"][aria-label="字体"] button[role="combobox"] {
+  width: 88px !important;
 }
 
-.word-toolbar .docx-toolbar__button,
-.word-toolbar .docx-toolbar__stepper-button,
-.word-toolbar .docx-toolbar__picker {
-  width: var(--word-control-height);
-  height: var(--word-control-height);
-  border-radius: 4px;
-  color: var(--word-ribbon-icon);
+.word-shell [data-folio-toolbar="true"] [aria-label="字号"] {
+  width: 42px !important;
 }
 
-.word-toolbar .docx-toolbar__picker {
-  width: auto;
+.word-shell [data-folio-toolbar="true"] [aria-label="字号"] .folio-default-select-value:empty::after {
+  content: var(--word-selection-font-size, "");
   color: var(--word-ribbon-fg);
-  padding: 0 8px;
+  font-variant-numeric: tabular-nums;
 }
 
-.word-toolbar .docx-toolbar__mode {
-  height: var(--word-control-height);
+.word-shell [data-folio-toolbar="true"] :is(
+  [aria-label="字体颜色"],
+  [aria-label="突出显示"],
+  [aria-label="文本方向"]
+) {
+  width: 28px !important;
 }
 
-.word-toolbar .docx-toolbar__stepper-button {
-  width: 24px;
+.word-shell [data-folio-toolbar="true"] :is(
+  [aria-label="项目符号"],
+  [aria-label="编号"],
+  [aria-label="减少缩进"],
+  [aria-label="增加缩进"]
+) {
+  width: 24px !important;
 }
 
-.word-toolbar .docx-toolbar__button:hover:not(:disabled),
-.word-toolbar .docx-toolbar__stepper-button:hover:not(:disabled),
-.word-toolbar .docx-toolbar__stepper-value--menu:hover:not(:disabled) {
-  background: var(--word-control-hover);
-  color: var(--word-ribbon-fg);
+.word-shell [data-folio-toolbar="true"] :is(.folio-style-picker, .folio-default-select-trigger) {
+  border: 1px solid var(--word-field-border) !important;
+  background-color: var(--word-field-bg) !important;
+  color: var(--word-ribbon-fg) !important;
 }
 
-.word-toolbar .docx-toolbar__button[data-active],
-.word-toolbar .docx-toolbar__button[data-active]:hover:not(:disabled) {
-  background: var(--word-control-active);
-  color: var(--word-ribbon-fg);
+.word-shell [data-folio-toolbar="true"] button:hover:not(:disabled) {
+  background-color: var(--word-control-hover);
 }
 
-.word-toolbar .docx-toolbar__button:active:not(:disabled),
-.word-toolbar .docx-toolbar__stepper-button:active:not(:disabled),
-.word-toolbar .docx-toolbar__picker:active:not(:disabled) {
-  background: var(--word-control-pressed);
-}
-
-.word-toolbar .docx-toolbar__group[data-toolbar-fixed] > .docx-toolbar__button:only-child {
-  width: auto;
-  min-width: var(--word-control-height);
-  padding: 0 8px;
-  white-space: nowrap;
-}
-
-.word-toolbar .docx-toolbar__button:disabled,
-.word-toolbar .docx-toolbar__stepper-button:disabled,
-.word-toolbar .docx-toolbar__picker:disabled,
-.word-toolbar .docx-toolbar__picker[aria-disabled="true"] {
-  opacity: 0.4;
-}
-
-.word-toolbar .docx-toolbar__style-trigger,
-.word-toolbar .docx-toolbar__font-family-trigger {
-  height: var(--word-control-height);
-  border: 1px solid var(--word-field-border);
-  border-radius: 4px;
-  background: var(--word-field-bg);
-  color: var(--word-ribbon-fg);
-  gap: 6px;
-  padding: 0 7px;
-  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
-}
-
-.word-toolbar .docx-toolbar__style-trigger {
-  width: 140px;
-}
-
-.word-toolbar .docx-toolbar__font-family-trigger {
-  width: 124px;
-}
-
-.word-toolbar .docx-toolbar__style-trigger:hover:not(:disabled),
-.word-toolbar .docx-toolbar__font-family-trigger:hover:not(:disabled) {
-  border-color: var(--word-accent);
-  background: var(--word-field-hover);
+.word-shell [data-folio-toolbar="true"] [aria-pressed="true"] {
+  background-color: var(--word-control-active);
   color: var(--word-ribbon-fg);
 }
 
-.word-toolbar .docx-toolbar__style-trigger[aria-expanded="true"],
-.word-toolbar .docx-toolbar__font-family-trigger[aria-expanded="true"] {
-  border-color: var(--word-accent);
-  background: var(--word-accent-soft);
-  color: var(--word-ribbon-fg);
+.word-shell [data-folio-toolbar="true"] [data-testid="toolbar-comments-count"] {
+  background: var(--word-accent);
+  color: var(--word-accent-fg);
 }
 
-.word-toolbar .docx-toolbar__style-trigger::after,
-.word-toolbar .docx-toolbar__font-family-trigger::after {
-  color: var(--word-ribbon-muted);
+.word-shell .word-editor .layout-page {
+  background-color: var(--word-paper-bg) !important;
+  color: var(--word-paper-fg) !important;
 }
 
-.word-toolbar .docx-toolbar__style-trigger[aria-expanded="true"]::after,
-.word-toolbar .docx-toolbar__font-family-trigger[aria-expanded="true"]::after {
-  color: var(--word-accent);
+/* Folio's dark theme normally darkens the sheet. Keep the chosen paper mode
+   authoritative so document, warm and dark paper remain visually stable. */
+.word-shell .word-editor .folio-root,
+.word-shell .word-editor .folio-root.dark,
+.word-shell .word-editor.dark .folio-root {
+  --doc-page: var(--word-paper-bg);
+  --doc-canvas: var(--word-canvas);
+  --doc-canvas-text: var(--word-paper-fg);
 }
 
-.word-toolbar .docx-toolbar__stepper-value {
-  color: var(--word-ribbon-fg);
+.word-shell[data-paper="document"] .word-editor .folio-root,
+.word-shell[data-paper="warm"] .word-editor .folio-root {
+  --doc-page: var(--word-paper-bg);
+  --doc-canvas-text: var(--word-paper-fg);
 }
 
-.word-toolbar .docx-toolbar__stepper-value--boxed {
-  width: 42px;
-  min-width: 42px;
-  height: var(--word-control-height);
-  border: 1px solid var(--word-field-border);
-  border-radius: 4px;
-  background: var(--word-field-bg);
-  color: var(--word-ribbon-fg);
-  font-size: var(--word-font-size);
-  padding: 0 4px;
-}
-
-.word-toolbar .docx-toolbar__stepper-value--boxed:focus {
-  border-color: var(--word-accent);
-  outline: 1px solid var(--word-accent);
-  outline-offset: -2px;
-}
-
-.word-toolbar .docx-toolbar__stepper-value--menu {
-  height: var(--word-control-height);
-  border-radius: 4px;
-  color: var(--word-ribbon-fg);
-  font-size: 12px;
-}
-
-.word-toolbar .docx-toolbar__picker-caret,
-.word-toolbar .docx-toolbar__colorsplit-caret {
-  color: var(--word-ribbon-muted);
-}
-
-.word-toolbar :is(button, input):focus-visible {
-  outline: 2px solid var(--word-accent);
-  outline-offset: -2px;
-}
-
-/* Menus, pickers and the overflow panel are raised surfaces. */
-.word-toolbar .docx-toolbar__menu,
-.word-toolbar .docx-toolbar__more-panel,
-.word-toolbar .docx-toolbar__alignment-popup {
-  background: var(--word-menu-bg);
-  border: 1px solid var(--word-menu-border);
-  border-radius: 6px;
-  box-shadow: var(--word-shadow);
-  color: var(--word-ribbon-fg);
-}
-
-.word-toolbar .docx-toolbar__menu-item,
-.word-toolbar .docx-toolbar__font-family-item,
-.word-toolbar .docx-toolbar__style-item {
-  border-radius: 3px;
-  color: var(--word-ribbon-fg);
-  min-height: 30px;
-}
-
-.word-toolbar .docx-toolbar__menu-item:hover:not(:disabled),
-.word-toolbar .docx-toolbar__font-family-item:hover,
-.word-toolbar .docx-toolbar__style-item:hover {
-  background: var(--word-control-hover);
-  color: var(--word-ribbon-fg);
-}
-
-.word-toolbar .docx-toolbar__style-item[aria-selected="true"],
-.word-toolbar .docx-toolbar__font-family-item[aria-selected="true"] {
-  background: var(--word-accent-soft);
-  color: var(--word-ribbon-fg);
-}
-
-.word-toolbar .docx-toolbar__menu-check {
-  color: var(--word-accent);
-}
-
-.word-toolbar .docx-toolbar__font-search {
-  height: 30px;
-  border: 1px solid var(--word-field-border);
-  border-radius: 3px;
-  background: var(--word-field-bg);
-  color: var(--word-ribbon-fg);
-  font: inherit;
-  padding: 0 8px;
-}
-
-.word-toolbar .docx-toolbar__font-search::placeholder {
-  color: var(--word-ribbon-muted);
-  opacity: 1;
-}
-
-.word-toolbar .docx-toolbar__font-search:focus {
-  border-color: var(--word-accent);
-  outline: 1px solid var(--word-accent);
-  outline-offset: -2px;
-}
-
-.word-toolbar .docx-toolbar__menu-label,
-.word-toolbar .docx-toolbar__more-heading {
-  color: var(--word-ribbon-muted);
-}
-
-.word-toolbar .docx-toolbar__menu-separator {
-  background: var(--word-divider);
-}
-
-.word-toolbar .docx-toolbar__more-command {
-  border-radius: 3px;
-  color: var(--word-ribbon-fg);
-}
-
-.word-toolbar .docx-toolbar__more-command:hover:not(:disabled) {
-  background: var(--word-control-hover);
-}
-
-/* ---------- ruler ---------- */
-
-.word-editor > .docx-ruler-frame {
-  flex: 0 0 auto;
-  border-bottom: 1px solid var(--word-divider);
+/* Comments drawer / outline share the chrome surface, not the paper. */
+.word-shell .word-editor :is(.docx-comments-sidebar, [data-testid="comments-sidebar"], .folio-outline) {
   background: var(--word-ribbon-bg);
-  --doc-text-muted: var(--word-ribbon-muted);
-  --doc-text-subtle: var(--word-ribbon-muted);
-  --doc-primary: var(--word-accent);
-  --doc-shadow-subtle: color-mix(in srgb, var(--word-fg) 8%, transparent);
-  --doc-surface: var(--word-menu-bg);
-  --doc-border-light: var(--word-divider);
+  color: var(--word-ribbon-fg);
 }
 
-/* ---------- document viewport ---------- */
-
-.word-viewport {
-  display: flex;
-  min-height: 0;
-  flex: 1 1 auto;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.word-viewport > * {
-  min-height: 0;
-  flex: 1 1 auto;
-}
-
-.word-viewport > .docx-editor {
-  height: 100%;
+.word-shell .word-editor :is(.docx-comments-sidebar, [data-testid="comments-sidebar"]) {
+  border-color: var(--word-divider);
 }
 
 /* ---------- status bar ---------- */
@@ -763,7 +482,7 @@ body {
 .word-status {
   display: flex;
   box-sizing: border-box;
-  min-height: 22px;
+  min-height: 24px;
   flex: 0 0 auto;
   align-items: center;
   gap: 10px;
@@ -804,7 +523,7 @@ body {
 }
 
 .word-status__button {
-  height: 18px;
+  height: 20px;
   border: 0;
   border-radius: 3px;
   background: transparent;
@@ -823,6 +542,17 @@ body {
 .word-status__button:focus-visible {
   outline: 2px solid var(--word-accent);
   outline-offset: -1px;
+}
+
+.word-status__zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+}
+
+.word-status__zoom-value {
+  min-width: 44px;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---------- banners ---------- */
@@ -1015,13 +745,13 @@ body {
 /* ---------- view settings ---------- */
 
 .word-settings {
-  position: absolute;
-  z-index: 40;
+  position: fixed;
+  z-index: 80;
   box-sizing: border-box;
-  top: calc(100% + 6px);
-  right: 8px;
+  right: 10px;
+  bottom: 30px;
   width: min(330px, calc(100vw - 20px));
-  max-height: calc(100dvh - var(--word-toolbar-height) - 48px);
+  max-height: calc(100dvh - 80px);
   overflow-y: auto;
   border: 1px solid var(--word-menu-border);
   border-radius: 6px;
@@ -1067,10 +797,6 @@ body {
   gap: 10px;
   color: var(--word-ribbon-muted);
   font-size: 12px;
-}
-
-.word-settings__row--check {
-  justify-content: flex-start;
 }
 
 .word-settings__row select,
@@ -1143,19 +869,22 @@ body {
 
 .word-shell,
 .word-editor,
-.word-settings {
+.word-settings,
+.folio-root {
   scrollbar-color: var(--word-divider) transparent;
   scrollbar-width: thin;
 }
 
 .word-shell ::-webkit-scrollbar,
-.word-editor ::-webkit-scrollbar {
+.word-editor ::-webkit-scrollbar,
+.folio-root ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
 
 .word-shell ::-webkit-scrollbar-thumb,
-.word-editor ::-webkit-scrollbar-thumb {
+.word-editor ::-webkit-scrollbar-thumb,
+.folio-root ::-webkit-scrollbar-thumb {
   border: 3px solid transparent;
   border-radius: 999px;
   background: var(--word-divider);
@@ -1163,7 +892,8 @@ body {
 }
 
 .word-shell ::-webkit-scrollbar-thumb:hover,
-.word-editor ::-webkit-scrollbar-thumb:hover {
+.word-editor ::-webkit-scrollbar-thumb:hover,
+.folio-root ::-webkit-scrollbar-thumb:hover {
   background: var(--word-ribbon-muted);
   background-clip: content-box;
 }

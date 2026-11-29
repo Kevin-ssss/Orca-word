@@ -11,6 +11,9 @@ interface StatusBarProps {
   settingsOpen: boolean
   onOpenSettings: () => void
   onExportPdf: () => void
+  onZoomOut: () => void
+  onZoomIn: () => void
+  onZoomReset: () => void
 }
 
 function fontLabel(status: FontStatus): string {
@@ -52,7 +55,10 @@ export function StatusBar({
   zoom,
   settingsOpen,
   onOpenSettings,
-  onExportPdf
+  onExportPdf,
+  onZoomOut,
+  onZoomIn,
+  onZoomReset
 }: StatusBarProps) {
   const pageLabel = page && page.total > 0 ? `${page.current} / ${page.total} 页` : '—'
   const fontWarning = fontStatus.state === 'partial' || fontStatus.state === 'error'
@@ -78,7 +84,22 @@ export function StatusBar({
       >
         {fontLabel(fontStatus)}
       </span>
-      <span className="word-status__item">{Math.round(zoom * 100)}%</span>
+      <span className="word-status__zoom" aria-label="缩放">
+        <button type="button" className="word-status__button" onClick={onZoomOut} aria-label="缩小">
+          −
+        </button>
+        <button
+          type="button"
+          className="word-status__button word-status__zoom-value"
+          onClick={onZoomReset}
+          title="重置为 100%"
+        >
+          {Math.round(zoom * 100)}%
+        </button>
+        <button type="button" className="word-status__button" onClick={onZoomIn} aria-label="放大">
+          +
+        </button>
+      </span>
       <button type="button" className="word-status__button" onClick={onExportPdf}>
         导出 PDF
       </button>

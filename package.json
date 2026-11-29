@@ -1,8 +1,8 @@
 {
   "name": "orca-word",
   "private": true,
-  "version": "2.1.0",
-  "description": "A native Word document editor plugin for Orca.",
+  "version": "3.0.0",
+  "description": "A single-surface Word document editor plugin for Orca, with review, comments and tracked changes.",
   "license": "Apache-2.0",
   "author": "Kevin-ssss",
   "repository": {
@@ -41,9 +41,6 @@
     "vite": "^8.3.0"
   },
   "dependencies": {
-    "@docx-editor.dev/core": "2.21.0",
-    "@docx-editor.dev/i18n": "2.21.0",
-    "@docx-editor.dev/react": "2.21.0",
     "@stll/folio-core": "0.86.4",
     "@stll/folio-react": "0.42.5",
     "fflate": "^0.8.3",

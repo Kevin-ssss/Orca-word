@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, type RefObject } from 'react'
-import type { Editor } from '@docx-editor.dev/react'
+import type { DocxEditorRef } from '@stll/folio-react/compat/eigenpal'
 
-const EDITOR_SURFACE = '.docx-pages'
+const EDITOR_SURFACE = '.ProseMirror'
 
 /**
  * Orca's isolated webview does not attach a native IME context when the engine
@@ -9,7 +9,7 @@ const EDITOR_SURFACE = '.docx-pages'
  * native focus first; this bridge does that on the first left click in the
  * document and hands focus back to the engine before the user types.
  */
-export function useImeFocusBridge(editorRef: RefObject<Editor | null>) {
+export function useImeFocusBridge(editorRef: RefObject<DocxEditorRef | null>) {
   const bridgeRef = useRef<HTMLTextAreaElement | null>(null)
   const primedRef = useRef(false)
   const frameRef = useRef<number | null>(null)
