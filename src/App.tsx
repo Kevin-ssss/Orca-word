@@ -27,6 +27,7 @@ import {
 import {
   collectDocumentFontFamilies,
   loadFolioFonts,
+  loadFontCatalog,
   type LoadedFontSet
 } from './native/fonts'
 import { useSettings } from './native/settings'
@@ -156,6 +157,7 @@ export function App() {
   const [selectedFontFamily, setSelectedFontFamily] = useState<string | null>(null)
   const [fontSizeDraft, setFontSizeDraft] = useState('')
   const [documentFamilies, setDocumentFamilies] = useState<readonly string[]>([])
+  const [systemFontFamilies, setSystemFontFamilies] = useState<readonly string[]>([])
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [conflict, setConflict] = useState<string | null>(null)
@@ -183,6 +185,8 @@ export function App() {
   const changeSeqRef = useRef(0)
   const fontAbortRef = useRef<AbortController | null>(null)
   const fontSetRef = useRef<LoadedFontSet | null>(null)
+  const loadedFontFamiliesRef = useRef<Set<string>>(new Set())
+  const loadingFontFamiliesRef = useRef<Map<string, Promise<boolean>>>(new Map())
   const selectionRef = useRef<{ from: number; to: number } | null>(null)
   const zoomSettingRef = useRef(settings.zoom)
   const markChangedRef = useRef<() => void>(() => {})
@@ -582,6 +586,21 @@ export function App() {
     if (!editorReady) {
       return
     }
+    let alive = true
+    void loadFontCatalog().then((families) => {
+      if (alive) {
+        setSystemFontFamilies(families)
+      }
+    })
+    return () => {
+      alive = false
+    }
+  }, [editorReady])
+
+  useEffect(() => {
+    if (!editorReady) {
+      return
+    }
     const abort = new AbortController()
     fontAbortRef.current?.abort()
     fontAbortRef.current = abort
@@ -608,6 +627,7 @@ export function App() {
           document.fonts.add(face)
         }
         fontSetRef.current = loaded
+        loadedFontFamiliesRef.current = new Set(loaded.faces.map((face) => face.family.toLowerCase()))
         window.requestAnimationFrame(() => {
           editorRef.current?.getEditorRef()?.relayout()
         })
@@ -977,6 +997,71 @@ export function App() {
     return editor
   }, [])
 
+  const ensureFontFamily = useCallback((family: string): Promise<boolean> => {
+    const key = family.trim().toLowerCase()
+    if (key.length === 0) {
+      return Promise.resolve(false)
+    }
+    if (loadedFontFamiliesRef.current.has(key)) {
+      return Promise.resolve(true)
+    }
+    const pending = loadingFontFamiliesRef.current.get(key)
+    if (pending) {
+      return pending
+    }
+    if (settingsRef.current.loadSystemFontBytes === 'never') {
+      return Promise.resolve(false)
+    }
+    const task = loadFolioFonts(
+      [family],
+      settingsRef.current,
+      setFontStatus,
+      undefined,
+      true
+    )
+      .then((loaded) => {
+        if (loaded.faces.length === 0) {
+          return false
+        }
+        let holder = fontSetRef.current
+        if (!holder) {
+          const faces: FontFace[] = []
+          holder = {
+            faces,
+            families: [],
+            revoke: () => {
+              for (const face of faces) {
+                document.fonts.delete(face)
+              }
+            }
+          }
+          fontSetRef.current = holder
+        }
+        for (const face of loaded.faces) {
+          document.fonts.add(face)
+          holder.faces.push(face)
+          loadedFontFamiliesRef.current.add(face.family.toLowerCase())
+        }
+        holder.families.push(family)
+        loadedFontFamiliesRef.current.add(key)
+        editorRef.current?.getEditorRef()?.relayout()
+        return true
+      })
+      .catch((cause) => {
+        if (settingsRef.current.language === 'zh-CN') {
+          notify(`无法加载字体 ${family}：${message(cause)}`)
+        } else {
+          notify(`Could not load ${family}: ${message(cause)}`)
+        }
+        return false
+      })
+      .finally(() => {
+        loadingFontFamiliesRef.current.delete(key)
+      })
+    loadingFontFamiliesRef.current.set(key, task)
+    return task
+  }, [notify])
+
   const applyFontFamily = useCallback((family: string) => {
     const editor = restoreSelection()
     if (!editor) {
@@ -984,7 +1069,8 @@ export function App() {
     }
     editor.executeCommand(setFontFamily(family))
     setSelectedFontFamily(family)
-  }, [restoreSelection])
+    void ensureFontFamily(family)
+  }, [ensureFontFamily, restoreSelection])
 
   const applyFontSize = useCallback((size: number) => {
     if (!Number.isFinite(size) || size <= 0) {
@@ -1008,6 +1094,9 @@ export function App() {
 
   const fontFamilies = useMemo(() => {
     const families = new Set(COMMON_FONT_FAMILIES)
+    for (const family of systemFontFamilies) {
+      families.add(family)
+    }
     for (const family of documentFamilies) {
       families.add(family)
     }
