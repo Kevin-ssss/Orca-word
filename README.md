@@ -7,13 +7,13 @@
 
 在 Orca 原生编辑器标签页里打开、编辑、批注和保存 Word 文档。编辑器只有一个界面：Folio 同时负责正文、评论、修订和右侧批注栏。`.doc` 与 PDF 导出由本机 LibreOffice 兼容转换；文件读写由 Orca 自己的 document session 完成，不启动本地 HTTP 服务。
 
-**版本：3.0.3。Windows 为稳定平台；macOS/Linux 为实验性平台。**
+**版本：3.0.4。Windows 为稳定平台；macOS/Linux 为实验性平台。**
 
 ## 下载与安装
 
 ### 安装发布包
 
-1. 从 [Releases](https://github.com/Kevin-ssss/Orca-word/releases) 下载 `orca-word-3.0.3.zip`。
+1. 从 [Releases](https://github.com/Kevin-ssss/Orca-word/releases) 下载 `orca-word-3.0.4.zip`。
 2. 解压到一个普通目录，确认该目录直接包含 `orca-plugin.json`。
 3. Orca → **Settings → Plugins**，打开 **Plugin system**。
 4. **Install plugin → 本地文件夹**，选择解压后的目录。
@@ -152,7 +152,7 @@ pnpm typecheck       # TypeScript
 pnpm smoke           # Windows + LibreOffice 下运行 worker 冒烟
 orca plugin test .   # document session 测试
 pnpm run pack        # 导出 dist-plugin/
-pnpm run archive     # 生成 release/orca-word-3.0.3.zip
+pnpm run archive     # 生成 release/orca-word-3.0.4.zip
 ```
 
 CI 在 Linux 上执行 TypeScript 检查、构建、打包和发布包检查。`types/` 是 Orca 插件 API 的类型快照，CI 不依赖 Orca 桌面端。
