@@ -12,13 +12,13 @@ Legacy `.doc` files and PDF export use a locally installed LibreOffice. File
 I/O goes through Orca's document session; the plugin does not start a local
 HTTP server.
 
-**Version 3.0.1. Windows is the stable platform; macOS/Linux are experimental.**
+**Version 3.0.2. Windows is the stable platform; macOS/Linux are experimental.**
 
 ## Install
 
 ### Install a release
 
-1. Download `orca-word-3.0.1.zip` from [Releases](https://github.com/Kevin-ssss/Orca-word/releases).
+1. Download `orca-word-3.0.2.zip` from [Releases](https://github.com/Kevin-ssss/Orca-word/releases).
 2. Extract it to a normal folder. The folder must contain `orca-plugin.json`
    directly.
 3. Open Orca → **Settings → Plugins** and enable **Plugin system**.
@@ -129,7 +129,7 @@ pnpm typecheck
 pnpm smoke           # Windows + LibreOffice worker smoke test
 orca plugin test .   # document-session integration test
 pnpm run pack
-pnpm run archive     # release/orca-word-3.0.1.zip
+pnpm run archive     # release/orca-word-3.0.2.zip
 ```
 
 CI runs typecheck, build, pack and archive on Linux. `types/` is a checked-in
