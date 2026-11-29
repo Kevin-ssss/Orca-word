@@ -9,6 +9,28 @@ const MAX_FACE_BYTES = 64 * 1024 * 1024
 const CJK_FAMILY =
   /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\uf900-\ufaff]|simsun|宋体|nsimsun|simhei|黑体|fangsong|仿宋|kaiti|楷体|microsoft yahei|微软雅黑|dengxian|等线|方正|ms song|ms hei|source han|noto sans cjk|noto serif cjk|hiragino|yu gothic|malgun|batang|mingliu|meiryo/i
 
+const FAMILY_ALIASES: Readonly<Record<string, readonly string[]>> = {
+  黑体: ['SimHei'],
+  simhei: ['黑体'],
+  宋体: ['SimSun'],
+  simsun: ['宋体'],
+  新宋体: ['NSimSun'],
+  nsimsun: ['新宋体'],
+  仿宋: ['FangSong'],
+  fangsong: ['仿宋'],
+  楷体: ['KaiTi'],
+  kaiti: ['楷体'],
+  微软雅黑: ['Microsoft YaHei'],
+  'microsoft yahei': ['微软雅黑'],
+  等线: ['DengXian'],
+  dengxian: ['等线'],
+  方正小标宋简体: ['FZXiaoBiaoSong-B05S']
+}
+
+function familyAliases(family: string): string[] {
+  return [...new Set([family, ...(FAMILY_ALIASES[family.toLowerCase()] ?? [])])]
+}
+
 interface FaceRequest {
   family: string
   weight: number
@@ -206,6 +228,10 @@ function walkFonts(value: unknown, found: Set<string>, seen: WeakSet<object>): v
   }
 }
 
+export async function loadFontCatalog(): Promise<string[]> {
+  return fontCatalog()
+}
+
 export function collectDocumentFontFamilies(document: unknown, defaultFamily: string): string[] {
   const found = new Set<string>()
   walkFonts(document, found, new WeakSet())
@@ -236,14 +262,15 @@ export async function loadFolioFonts(
   requested: readonly string[],
   settings: WordSettings,
   onStatus: (status: FontStatus) => void,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  force = false
 ): Promise<LoadedFontSet> {
   const families = [...new Set(
     requested
       .map((family) => family.trim())
       .filter((family) => family.length > 0 && family.length <= 256)
   )]
-  if (families.length === 0 || settings.loadSystemFontBytes !== 'always') {
+  if (families.length === 0 || (!force && settings.loadSystemFontBytes !== 'always')) {
     onStatus({
       state: 'ready',
       loaded: 0,
@@ -302,6 +329,16 @@ export async function loadFolioFonts(
       })
       await fontFace.load()
       faces.push(fontFace)
+      for (const alias of familyAliases(face.family)) {
+        if (alias !== face.family) {
+          const aliasFace = new FontFace(alias, faceBytes, {
+            weight: String(face.weight),
+            style: face.style
+          })
+          await aliasFace.load()
+          faces.push(aliasFace)
+        }
+      }
       if (!budgetedFaces.has(result.identity)) {
         budgetedFaces.add(result.identity)
         used += result.bytes.byteLength

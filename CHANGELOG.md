@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.0.7 — 2026-11-29
+
+- Populated the font picker from the complete system font catalog instead of
+  only a fixed short list.
+- Load a selected system font's real bytes on demand and register it with the
+  browser, then relayout the document. A selected 黑体 now renders with
+  `simhei.ttf` rather than a fallback face.
+- Registered Chinese/English aliases (`黑体`/`SimHei`, `宋体`/`SimSun`,
+  `微软雅黑`/`Microsoft YaHei`, `等线`/`DengXian`, and the other common
+  families) so the engine's CSS fallback stack finds the loaded face.
+- Verified the system catalog contains 298 installed families on this machine.
+
 ## 3.0.6 — 2026-11-29
 
 - Fixed Ctrl+S reporting a failure after a successful save: explicit saves use
