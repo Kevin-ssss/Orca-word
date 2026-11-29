@@ -1,3 +1,4 @@
+export type Language = 'zh-CN' | 'en'
 export type ThemeSetting = 'auto' | 'light' | 'dark'
 export type PaperMode = 'document' | 'warm' | 'dark'
 export type Density = 'comfortable' | 'compact'
@@ -5,6 +6,7 @@ export type FontLoadMode = 'auto' | 'always' | 'never'
 export type ColorMode = 'light' | 'dark'
 
 export interface WordSettings {
+  language: Language
   theme: ThemeSetting
   paper: PaperMode
   density: Density
@@ -18,6 +20,7 @@ export interface WordSettings {
 }
 
 export const DEFAULT_SETTINGS: WordSettings = {
+  language: 'zh-CN',
   theme: 'auto',
   paper: 'document',
   density: 'comfortable',

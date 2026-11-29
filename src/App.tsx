@@ -9,6 +9,8 @@ import { Banner } from './ui/Banner'
 import { Loading } from './ui/Loading'
 import { StatusBar } from './ui/StatusBar'
 import { ViewSettings } from './ui/ViewSettings'
+import { useFolioAttributeText } from './ui/useFolioAttributeText'
+import { UI_TEXT } from './ui/i18n'
 import { useImeFocusBridge } from './ui/useImeFocusBridge'
 import {
   collectEntries,
@@ -41,6 +43,29 @@ type Format = 'docx' | 'doc'
 interface PageState {
   current: number
   total: number
+}
+
+type TableCommand =
+  | { type: 'insertTableColumn'; position: 'before' | 'after' }
+  | { type: 'insertTableRow'; position: 'before' | 'after' }
+  | { type: 'deleteTableColumn' }
+  | { type: 'deleteTableRow' }
+
+const TABLE_COMMANDS: Record<string, TableCommand> = {
+  '在左侧插入列': { type: 'insertTableColumn', position: 'before' },
+  '在右侧插入列': { type: 'insertTableColumn', position: 'after' },
+  'Insert column to the left': { type: 'insertTableColumn', position: 'before' },
+  'Insert column to the right': { type: 'insertTableColumn', position: 'after' },
+  'Insert column left': { type: 'insertTableColumn', position: 'before' },
+  'Insert column right': { type: 'insertTableColumn', position: 'after' },
+  '在上方插入行': { type: 'insertTableRow', position: 'before' },
+  '在下方插入行': { type: 'insertTableRow', position: 'after' },
+  'Insert row above': { type: 'insertTableRow', position: 'before' },
+  'Insert row below': { type: 'insertTableRow', position: 'after' },
+  '删除列': { type: 'deleteTableColumn' },
+  'Delete column': { type: 'deleteTableColumn' },
+  '删除行': { type: 'deleteTableRow' },
+  'Delete row': { type: 'deleteTableRow' }
 }
 
 const COMMON_FONT_FAMILIES = [
@@ -83,6 +108,8 @@ export function App() {
   const { settings, setSetting } = useSettings()
   const { colorMode: systemColorMode } = useOrcaTheme()
   const colorMode = effectiveColorMode(settings.theme, systemColorMode)
+  const text = UI_TEXT[settings.language]
+  useFolioAttributeText(settings.language)
 
   const [phase, setPhase] = useState<Phase>('boot')
   const [format, setFormat] = useState<Format>('docx')
@@ -236,6 +263,97 @@ export function App() {
     scheduleCommit()
   }, [scheduleCommit])
   markChangedRef.current = markChanged
+
+  const selectedBlockId = useCallback((): string | null => {
+    const selection = window.getSelection()
+    const anchor = selection?.anchorNode
+    const element = anchor instanceof Element ? anchor : anchor?.parentElement
+    const paragraph = element?.closest('[data-para-id]')
+    const fromDom = paragraph?.getAttribute('data-para-id')
+    if (fromDom) {
+      return fromDom
+    }
+    const state = editorRef.current?.getEditor()?.getState()
+    if (!state) {
+      return null
+    }
+    const { $from } = state.selection
+    for (let depth = $from.depth; depth >= 0; depth -= 1) {
+      const node = $from.node(depth)
+      const paraId = node.attrs?.paraId
+      if (node.type.name === 'paragraph' && typeof paraId === 'string' && paraId.length > 0) {
+        return paraId
+      }
+    }
+    return null
+  }, [])
+
+  const runTableCommand = useCallback((command: TableCommand) => {
+    const editor = editorRef.current
+    const blockId = selectedBlockId()
+    const snapshot = editor?.createAIEditSnapshot()
+    if (!editor || !blockId || !snapshot) {
+      setError(text.tableAnchor)
+      return
+    }
+    try {
+      const trackChanges =
+        document
+          .querySelector('[aria-label="切换修订"], [aria-label="Toggle Track Changes"]')
+          ?.getAttribute('aria-pressed') === 'true'
+      const result = editor.applyDocumentOperations({
+        snapshot,
+        undefinedReferences: 'refuse',
+        batch: {
+          version: 1,
+          mode: trackChanges ? 'tracked-changes' : 'direct',
+          operations: [
+            {
+              id: `${Date.now()}`,
+              blockId,
+              ...command
+            }
+          ]
+        }
+      })
+      if (result.applied.length === 0) {
+        setError(`${text.tableError}: ${result.skipped[0]?.message ?? result.skipped[0]?.reason ?? text.tableFailed}`)
+      }
+      window.requestAnimationFrame(() => {
+        editorRef.current?.focus()
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      })
+    } catch (cause) {
+      setError(message(cause))
+    }
+  }, [selectedBlockId, text])
+
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      if (!(event.target instanceof Element)) {
+        return
+      }
+      const button = event.target.closest('button, [role="menuitem"]')
+      if (!(button instanceof HTMLElement)) {
+        return
+      }
+      const label = (
+        button.getAttribute('aria-label') ??
+        button.getAttribute('title') ??
+        button.textContent ??
+        ''
+      ).trim()
+      const command = TABLE_COMMANDS[label]
+      if (!command) {
+        return
+      }
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      runTableCommand(command)
+    }
+    window.addEventListener('click', onClick, true)
+    return () => window.removeEventListener('click', onClick, true)
+  }, [runTableCommand])
 
   const saveNow = useCallback(async (): Promise<void> => {
     if (readOnly) {
@@ -434,6 +552,7 @@ export function App() {
     editorReady,
     settings.defaultDocumentFont,
     settings.fontByteLimitMB,
+    settings.language,
     settings.loadSystemFontBytes
   ])
 
@@ -860,20 +979,18 @@ export function App() {
             tone="warn"
             onDismiss={() => setCoexistDismissed(true)}
             actions={
-              <span className="word-banner__muted">
-                请在 Settings → Plugins 中禁用官方 Word 预览插件
-              </span>
+              <span className="word-banner__muted">{text.coexistAction}</span>
             }
           >
-            检测到与 Orca Word 争用 `.docx` 的插件
-            {coexist?.plugin?.name ? `「${coexist.plugin.name}」` : ''}。Orca Word
-            需要独占 Word 编辑器；两个插件同时启用会让同一个文件出现两套保存状态。
+            {text.coexist}
+            {coexist?.plugin?.name ? ` (${coexist.plugin.name})` : ''}.
+            {settings.language === 'zh-CN'
+              ? ' Orca Word 需要独占 Word 编辑器；两个插件同时启用会让同一个文件出现两套保存状态。'
+              : ' Orca Word needs exclusive ownership of the Word editor; running both plugins creates two save states for one file.'}
           </Banner>
         ) : null}
 
-        {readOnly ? (
-          <Banner tone="info">此文件为只读，编辑和保存已关闭。</Banner>
-        ) : null}
+        {readOnly ? <Banner tone="info">{text.readOnlyBanner}</Banner> : null}
 
         {conflict ? (
           <Banner
@@ -881,10 +998,10 @@ export function App() {
             actions={
               <>
                 <button type="button" className="word-button" onClick={() => void exportCopy()}>
-                  导出我的修改
+                  {text.exportMine}
                 </button>
                 <button type="button" className="word-button" onClick={() => window.location.reload()}>
-                  重新加载磁盘版本
+                  {text.reloadDisk}
                 </button>
               </>
             }
@@ -899,7 +1016,7 @@ export function App() {
             onDismiss={() => setError(null)}
             actions={
               <button type="button" className="word-button" onClick={() => void exportCopy()}>
-                导出副本
+                {text.exportCopy}
               </button>
             }
           >
@@ -924,11 +1041,11 @@ export function App() {
 
         {phase === 'error' ? (
           <div className="word-fatal">
-            <h1>无法打开文档</h1>
-            <p>{error ?? '未知错误'}</p>
+            <h1>{text.fatalTitle}</h1>
+            <p>{error ?? text.unknownError}</p>
             <div className="word-fatal__actions">
               <button type="button" className="word-button" onClick={() => window.location.reload()}>
-                重新加载
+                {text.reload}
               </button>
             </div>
           </div>
@@ -936,14 +1053,10 @@ export function App() {
           <Loading
             title={
               phase === 'converting'
-                ? progress?.label ?? '正在转换文档…'
-                : '正在连接 Orca…'
+                ? progress?.label ?? text.converting
+                : text.loadingOrca
             }
-            detail={
-              phase === 'converting'
-                ? '旧版 .doc 会先由本机 LibreOffice 转换为可编辑的 .docx，保存时再转换回 .doc。'
-                : undefined
-            }
+            detail={phase === 'converting' ? text.docConvertDetail : undefined}
             progress={progressValue(progress)}
           />
         ) : (
@@ -955,12 +1068,12 @@ export function App() {
               <div
                 className="word-fontbar"
                 role="toolbar"
-                aria-label="字体"
+                aria-label={text.font}
                 onPointerDown={rememberSelection}
               >
                 <select
                   className="word-fontbar__family"
-                  aria-label="字体"
+                  aria-label={text.font}
                   value={selectedFontFamily ?? ''}
                   onChange={(event) => {
                     if (event.target.value) {
@@ -969,7 +1082,7 @@ export function App() {
                   }}
                 >
                   <option value="" disabled>
-                    字体
+                    {text.font}
                   </option>
                   {fontFamilies.map((family) => (
                     <option key={family} value={family}>
@@ -979,7 +1092,7 @@ export function App() {
                 </select>
                 <input
                   className="word-fontbar__size"
-                  aria-label="字号"
+                  aria-label={text.fontSize}
                   type="number"
                   min={1}
                   max={400}
@@ -994,6 +1107,34 @@ export function App() {
                     }
                   }}
                 />
+                <button
+                  type="button"
+                  className="word-fontbar__icon"
+                  title={text.switchLanguage}
+                  aria-label={text.switchLanguage}
+                  onClick={() => {
+                    void changeSetting('language', settings.language === 'zh-CN' ? 'en' : 'zh-CN')
+                  }}
+                >
+                  {settings.language === 'zh-CN' ? 'EN' : '中'}
+                </button>
+                <button
+                  type="button"
+                  className="word-fontbar__icon"
+                  title={text.settings}
+                  aria-label={text.settings}
+                  onClick={() => setSettingsOpen((open) => !open)}
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Zm8.2 5.1.1-1.3-.1-1.3-2-.5a6.6 6.6 0 0 0-.5-1.1l1.1-1.7-1.8-1.8-1.7 1.1a6.6 6.6 0 0 0-1.1-.5l-.5-2h-2.6l-.5 2a6.6 6.6 0 0 0-1.1.5L7.8 5.6 6 7.4l1.1 1.7a6.6 6.6 0 0 0-.5 1.1l-2 .5-.1 1.3.1 1.3 2 .5c.1.4.3.8.5 1.1l-1.1 1.7L7.8 19l1.7-1.1c.4.2.8.4 1.1.5l.5 2h2.6l.5-2c.4-.1.8-.3 1.1-.5l1.7 1.1 1.8-1.8-1.1-1.7c.2-.3.4-.7.5-1.1l2-.5Z"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </button>
               </div>
             )}
             <DocxEditor
@@ -1003,7 +1144,7 @@ export function App() {
               documentBuffer={documentBytes}
               author={settings.reviewAuthor}
               colorMode={colorMode}
-              locale="zh-CN"
+              locale={settings.language}
               readOnly={readOnly}
               initialZoom={settings.zoom / 100}
               showToolbar={!readOnly}
@@ -1032,6 +1173,7 @@ export function App() {
         ) : null}
 
         <StatusBar
+          language={settings.language}
           format={format}
           readOnly={readOnly}
           dirty={dirty}

@@ -248,7 +248,14 @@ export async function loadFolioFonts(
       state: 'ready',
       loaded: 0,
       total: 0,
-      message: settings.loadSystemFontBytes === 'never' ? '不加载字体字节' : '本机字体'
+      message:
+        settings.language === 'en'
+          ? settings.loadSystemFontBytes === 'never'
+            ? 'Font bytes disabled'
+            : 'Local fonts'
+          : settings.loadSystemFontBytes === 'never'
+            ? '不加载字体字节'
+            : '本机字体'
     })
     return { ...emptySet(), families }
   }
