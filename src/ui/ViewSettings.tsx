@@ -87,26 +87,8 @@ export function ViewSettings({ settings, onChange, onClose }: ViewSettingsProps)
         </select>
       </label>
 
-      <label className="word-settings__row word-settings__row--check">
-        <input
-          type="checkbox"
-          checked={settings.showMenuBar}
-          onChange={(event) => onChange('showMenuBar', event.target.checked)}
-        />
-        <span>显示菜单栏</span>
-      </label>
-
-      <label className="word-settings__row word-settings__row--check">
-        <input
-          type="checkbox"
-          checked={settings.showRuler}
-          onChange={(event) => onChange('showRuler', event.target.checked)}
-        />
-        <span>显示标尺</span>
-      </label>
-
       <label className="word-settings__row">
-        <span>默认缩放</span>
+        <span>初始缩放</span>
         <span className="word-settings__zoom">
           <input
             type="range"
@@ -121,16 +103,16 @@ export function ViewSettings({ settings, onChange, onClose }: ViewSettingsProps)
       </label>
 
       <label className="word-settings__row">
-        <span>系统字体</span>
+        <span>字体加载</span>
         <select
           value={settings.loadSystemFontBytes}
           onChange={(event) =>
             onChange('loadSystemFontBytes', event.target.value as WordSettings['loadSystemFontBytes'])
           }
         >
-          <option value="auto">自动</option>
-          <option value="always">始终加载</option>
-          <option value="never">从不加载</option>
+          <option value="auto">本机字体</option>
+          <option value="always">加载字体字节</option>
+          <option value="never">不加载</option>
         </select>
       </label>
 
@@ -155,7 +137,8 @@ export function ViewSettings({ settings, onChange, onClose }: ViewSettingsProps)
       </label>
 
       <p className="word-settings__hint">
-        更完整的设置位于 Settings → Plugins → Orca Word；这里修改的选项会立即保存。
+        标尺、修订视图和评论栏开关在编辑器工具栏中。更完整的设置位于 Settings →
+        Plugins → Orca Word；这里修改的选项会立即保存。
       </p>
     </div>
   )

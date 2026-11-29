@@ -1,5 +1,22 @@
 # Changelog
 
+## 3.0.0 — 2026-11-29
+
+- Replaced the dual-editor review overlay with a single Folio editing surface.
+  Comments, replies, tracked changes, markup views and the right-side column
+  now operate on the same document and selection.
+- Rebuilt the chrome around Folio: custom status bar, page/zoom tracking,
+  compact font row for narrow windows, responsive ribbon and Word-like light
+  and dark tokens.
+- Removed `@docx-editor.dev` runtime dependencies and the mode-switch state.
+- The default font mode now uses local fonts directly. Optional system-font
+  bytes are registered as in-memory `FontFace` objects because Orca plugin
+  frames block blob: font sources.
+- Updated settings: initial zoom defaults to 100%; obsolete menu/ruler
+  toggles were removed in favor of the Folio toolbar.
+- Updated the release package, documentation and third-party notices for
+  Folio-only distribution.
+
 ## 2.1.0 — 2026-11-29
 
 - Added review mode backed by the Apache-2.0 Folio editor.

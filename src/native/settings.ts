@@ -20,9 +20,6 @@ function normalize(raw: Record<string, unknown>): WordSettings {
       raw.density === 'compact' || raw.density === 'comfortable'
         ? raw.density
         : DEFAULT_SETTINGS.density,
-    showMenuBar:
-      typeof raw.showMenuBar === 'boolean' ? raw.showMenuBar : DEFAULT_SETTINGS.showMenuBar,
-    showRuler: typeof raw.showRuler === 'boolean' ? raw.showRuler : DEFAULT_SETTINGS.showRuler,
     zoom: number(raw.zoom, DEFAULT_SETTINGS.zoom, 60, 200),
     defaultDocumentFont:
       typeof raw.defaultDocumentFont === 'string' && raw.defaultDocumentFont.length > 0

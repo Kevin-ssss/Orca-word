@@ -1,12 +1,14 @@
 Orca Word
 Copyright 2026 Kevin-ssss
 
-This product includes software developed by the docx-editor.dev project
-(https://github.com/eigenpal/docx-editor), licensed under the Apache License 2.0.
+This product includes software developed by the Folio project
+(https://github.com/stella/folio), licensed under the Apache License 2.0.
+Folio began as a private fork of EigenPal's docx-editor; the upstream MIT
+notice is included in licenses/Folio-NOTICE.md.
 
-Review mode includes Folio (https://github.com/stella/folio), an Apache-2.0
-editor derived from EigenPal's docx-editor. The upstream MIT notice is included
-in licenses/Folio-NOTICE.md.
+The bundled Folio font assets are redistributed under OFL-1.1 and Apache-2.0.
+See licenses/Folio-Fonts-NOTICE.md and licenses/folio-fonts/ for the family
+notices.
 
 The bundled HarfBuzz WebAssembly build is distributed under the MIT license.
 See THIRD_PARTY_NOTICES.md and the licenses/ directory for details.

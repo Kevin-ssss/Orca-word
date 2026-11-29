@@ -8,8 +8,6 @@ export interface WordSettings {
   theme: ThemeSetting
   paper: PaperMode
   density: Density
-  showMenuBar: boolean
-  showRuler: boolean
   zoom: number
   defaultDocumentFont: string
   reviewAuthor: string
@@ -23,9 +21,7 @@ export const DEFAULT_SETTINGS: WordSettings = {
   theme: 'auto',
   paper: 'document',
   density: 'comfortable',
-  showMenuBar: false,
-  showRuler: false,
-  zoom: 120,
+  zoom: 100,
   defaultDocumentFont: '等线',
   reviewAuthor: 'Kevin-ssss',
   loadSystemFontBytes: 'auto',

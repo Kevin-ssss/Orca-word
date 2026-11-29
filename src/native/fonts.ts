@@ -1,10 +1,3 @@
-import {
-  createFontSource,
-  type FontConfigurationFragment,
-  type FontResolutionRequest,
-  type FontSource
-} from '@docx-editor.dev/core'
-import { defineFontResolver } from '@docx-editor.dev/react'
 import { gunzipSync } from 'fflate'
 
 import { readCachedFace, writeCachedFace } from './font-cache'
@@ -64,7 +57,6 @@ async function fontCatalog(): Promise<string[]> {
     catalogPromise = workerRequest<{ families: string[] }>('fonts.list')
       .then((value) => (Array.isArray(value?.families) ? value.families : []))
       .catch(() => {
-        // A worker that is still starting must not poison every later load.
         catalogPromise = null
         return []
       })
@@ -166,91 +158,173 @@ function facesFor(family: string, allFaces: boolean): FaceRequest[] {
   return faces.map((face) => ({ ...face, family }))
 }
 
+function addFamily(found: Set<string>, value: unknown): void {
+  if (typeof value !== 'string') {
+    return
+  }
+  const family = value.trim()
+  if (family.length > 0 && family.length <= 256) {
+    found.add(family)
+  }
+}
+
+function walkFonts(value: unknown, found: Set<string>, seen: WeakSet<object>): void {
+  if (value === null || typeof value !== 'object') {
+    return
+  }
+  if (ArrayBuffer.isView(value) || value instanceof ArrayBuffer || value instanceof Date) {
+    return
+  }
+  if (seen.has(value)) {
+    return
+  }
+  seen.add(value)
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      walkFonts(item, found, seen)
+    }
+    return
+  }
+  for (const [key, child] of Object.entries(value)) {
+    if (key === 'fontFamily' && child && typeof child === 'object') {
+      for (const face of Object.values(child)) {
+        addFamily(found, face)
+      }
+      continue
+    }
+    if (key === 'typeface') {
+      addFamily(found, child)
+      continue
+    }
+    if (key === 'fontScheme' || key === 'majorFont' || key === 'minorFont') {
+      walkFonts(child, found, seen)
+      continue
+    }
+    if (child && typeof child === 'object') {
+      walkFonts(child, found, seen)
+    }
+  }
+}
+
+export function collectDocumentFontFamilies(document: unknown, defaultFamily: string): string[] {
+  const found = new Set<string>()
+  walkFonts(document, found, new WeakSet())
+  addFamily(found, defaultFamily)
+  return [...found]
+}
+
+export interface LoadedFontSet {
+  faces: FontFace[]
+  families: string[]
+  revoke: () => void
+}
+
+const emptySet = (): LoadedFontSet => ({
+  faces: [],
+  families: [],
+  revoke: () => {}
+})
+
 /**
- * A resolver is sampled at editor mount. It only reads the families the
- * document names, caches decompressed bytes in IndexedDB, and returns whatever
- * fits the byte budget. A partial answer still lets layout improve from the
- * fixed estimator.
+ * Resolve the fonts named by one document through the worker. Orca's plugin
+ * frames block blob: font sources, so the faces are loaded from memory and
+ * attached directly to document.fonts. The IndexedDB cache keeps the
+ * decompressed bytes, so reopening a document does not move the same font
+ * twice.
  */
-export function createFontResolver(
+export async function loadFolioFonts(
+  requested: readonly string[],
   settings: WordSettings,
-  onStatus: (status: FontStatus) => void
-) {
-  return defineFontResolver(async (request: FontResolutionRequest): Promise<FontConfigurationFragment> => {
-    const supportedFamilies = await fontCatalog()
-    const offered = supportedFamilies.length > 0 ? { supportedFamilies } : {}
-    if (settings.loadSystemFontBytes === 'never') {
-      onStatus({
-        state: 'ready',
-        loaded: 0,
-        total: 0,
-        message: '未加载系统字体字节，分页为估算值'
-      })
-      return offered
-    }
-    const already = new Set(
-      (request.resolvedFaces ?? []).map((face) =>
-        faceKey(face.family, face.weight, face.style)
-      )
-    )
-    const families = [request.defaultFamily, ...request.families]
+  onStatus: (status: FontStatus) => void,
+  signal?: AbortSignal
+): Promise<LoadedFontSet> {
+  const families = [...new Set(
+    requested
       .map((family) => family.trim())
-      .filter((family, index, all) => family.length > 0 && all.indexOf(family) === index)
-      .filter((family) => !already.has(faceKey(family, 400, 'normal')))
-    const faces = families.flatMap((family) =>
-      facesFor(family, settings.loadSystemFontBytes === 'always')
-    )
-    if (faces.length === 0) {
-      onStatus({ state: 'ready', loaded: 0, total: 0 })
-      return offered
+      .filter((family) => family.length > 0 && family.length <= 256)
+  )]
+  if (families.length === 0 || settings.loadSystemFontBytes !== 'always') {
+    onStatus({
+      state: 'ready',
+      loaded: 0,
+      total: 0,
+      message: settings.loadSystemFontBytes === 'never' ? '不加载字体字节' : '本机字体'
+    })
+    return { ...emptySet(), families }
+  }
+
+  const catalog = await fontCatalog()
+  const supported = catalog.length > 0
+    ? new Set(catalog.map((family) => family.toLowerCase()))
+    : null
+  const usable = supported
+    ? families.filter((family) => supported.has(family.toLowerCase()))
+    : families
+  const requests = usable.flatMap((family) =>
+    facesFor(family, settings.loadSystemFontBytes === 'always')
+  )
+  if (requests.length === 0) {
+    onStatus({ state: 'ready', loaded: 0, total: 0 })
+    return { ...emptySet(), families: usable }
+  }
+
+  const limit = settings.fontByteLimitMB * 1024 * 1024
+  const faces: FontFace[] = []
+  const budgetedFaces = new Set<string>()
+  const failures: string[] = []
+  let used = 0
+  let loaded = 0
+
+  for (const face of requests) {
+    if (signal?.aborted) {
+      break
     }
-    const limit = settings.fontByteLimitMB * 1024 * 1024
-    const sources: FontSource[] = []
-    const budgetedFaces = new Set<string>()
-    let used = 0
-    let loaded = 0
-    const failures: string[] = []
-    for (const face of faces) {
-      if (request.signal?.aborted) {
-        break
+    try {
+      const result = await loadFace(face, limit - used, budgetedFaces, signal)
+      if (!result) {
+        failures.push(`${face.family} ${face.weight} ${face.style} 超出字体字节预算`)
+        continue
       }
-      try {
-        const result = await loadFace(face, limit - used, budgetedFaces, request.signal)
-        if (!result) {
-          failures.push(`${face.family} ${face.weight} ${face.style} 超出字体字节预算`)
-          continue
-        }
-        const created = createFontSource(
-          result.bytes,
-          { ...face, faceIndex: result.faceIndex },
-          { maxFontBytes: MAX_FACE_BYTES }
-        )
-        if ('source' in created) {
-          sources.push(created.source)
-          if (!budgetedFaces.has(result.identity)) {
-            budgetedFaces.add(result.identity)
-            used += result.bytes.byteLength
-          }
-          loaded += 1
-        } else {
-          failures.push(`${face.family} ${face.weight} ${face.style}: ${created.failure.reason}`)
-        }
-      } catch (error) {
-        failures.push(error instanceof Error ? error.message : String(error))
-      }
-      onStatus({
-        state: 'loading',
-        loaded,
-        total: faces.length,
-        message: failures[0]
+      const faceBytes = result.bytes.buffer.slice(
+        result.bytes.byteOffset,
+        result.bytes.byteOffset + result.bytes.byteLength
+      ) as ArrayBuffer
+      const fontFace = new FontFace(face.family, faceBytes, {
+        weight: String(face.weight),
+        style: face.style
       })
+      await fontFace.load()
+      faces.push(fontFace)
+      if (!budgetedFaces.has(result.identity)) {
+        budgetedFaces.add(result.identity)
+        used += result.bytes.byteLength
+      }
+      loaded += 1
+    } catch (error) {
+      failures.push(error instanceof Error ? error.message : String(error))
     }
     onStatus({
-      state: failures.length > 0 ? 'partial' : 'ready',
+      state: 'loading',
       loaded,
-      total: faces.length,
-      message: failures[0]
+      total: requests.length,
+      ...(failures[0] ? { message: failures[0] } : {})
     })
-    return sources.length > 0 ? { ...offered, sources } : offered
+  }
+
+  onStatus({
+    state: failures.length > 0 ? 'partial' : 'ready',
+    loaded,
+    total: requests.length,
+    ...(failures[0] ? { message: failures[0] } : {})
   })
+
+  return {
+    faces,
+    families: usable,
+    revoke: () => {
+      for (const face of faces) {
+        document.fonts.delete(face)
+      }
+    }
+  }
 }

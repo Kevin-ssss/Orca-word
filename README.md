@@ -5,15 +5,15 @@
 [![CI](https://github.com/Kevin-ssss/Orca-word/actions/workflows/ci.yml/badge.svg)](https://github.com/Kevin-ssss/Orca-word/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-在 Orca 原生编辑器标签页里打开、编辑和保存 Word 文档。`.docx`、`.docm`、`.dotx` 由浏览器端 DOCX 引擎处理；`.doc` 和 PDF 导出由本机 LibreOffice 兼容转换。文件读写由 Orca 自己的 document session 完成，不启动本地 HTTP 服务。
+在 Orca 原生编辑器标签页里打开、编辑、批注和保存 Word 文档。编辑器只有一个界面：Folio 同时负责正文、评论、修订和右侧批注栏。`.doc` 与 PDF 导出由本机 LibreOffice 兼容转换；文件读写由 Orca 自己的 document session 完成，不启动本地 HTTP 服务。
 
-**版本：2.1.0。Windows 为稳定平台；macOS/Linux 为实验性平台。**
+**版本：3.0.0。Windows 为稳定平台；macOS/Linux 为实验性平台。**
 
 ## 下载与安装
 
 ### 安装发布包
 
-1. 从 [Releases](https://github.com/Kevin-ssss/Orca-word/releases) 下载 `orca-word-2.1.0.zip`。
+1. 从 [Releases](https://github.com/Kevin-ssss/Orca-word/releases) 下载 `orca-word-3.0.0.zip`。
 2. 解压到一个普通目录，确认该目录直接包含 `orca-plugin.json`。
 3. Orca → **Settings → Plugins**，打开 **Plugin system**。
 4. **Install plugin → 本地文件夹**，选择解压后的目录。
@@ -22,8 +22,8 @@
 运行要求：
 
 - Orca ≥ 1.4.248
-- 打开 `.doc` 或导出 PDF 需要本机安装 LibreOffice。Windows 自动检测 `Program Files`，macOS 检测 `/Applications/LibreOffice.app`，Linux 检测 `/usr/bin/soffice` 等常见路径，也可以在插件设置中填写完整路径。
-- 系统字体精确排版目前只实现了 Windows 字体发现。macOS/Linux 会使用文档内嵌字体和引擎估算分页，属于实验性支持。
+- 打开 `.doc` 或导出 PDF 需要本机安装 LibreOffice。Windows 会自动检测 `Program Files`，macOS 检测 `/Applications/LibreOffice.app`，Linux 检测 `/usr/bin/soffice` 等常见路径，也可以在插件设置中填写完整路径。
+- 系统字体发现目前只实现了 Windows。macOS/Linux 使用本机可用的字体和 Folio 内置字体，属于实验性支持。
 
 ### 从源码安装
 
@@ -42,19 +42,20 @@ pnpm run pack         # 生成 dist-plugin/
 
 - 打开、编辑、保存 `.docx`、`.docm`、`.dotx`
 - 新建空白 Word 文档
-- Word 风格的功能区、字体/字号/段落/表格/图片控件
+- 单一 Folio 编辑界面：字体、段落、表格、图片、查找、标尺和缩放都在同一处
+- 工具栏内直接切换修订、所有标记/最终视图/原始视图
+- 选中文本后直接添加评论、回复和解决讨论；右侧批注栏与正文同步
+- 评论和修订保存为标准 OOXML：`comments.xml`、`commentsExtended.xml`、`w:ins`、`w:del`
+- 修订作者由设置中的 **修订作者** 控制，默认 `Kevin-ssss`
 - 浅色、深色和跟随 Orca 主题；文档纸张保持原色，也可以选择暖色或暗色纸张
-- 系统字体字节加载与 IndexedDB 缓存，Windows 下提供接近 Word 的分页和换行
+- 窄窗口下在工具栏上方显示紧凑字体行（字体、字号），宽窗口使用 Folio 原生字体控件
+- 状态栏提供页面、保存状态、字体状态、缩放步进和 PDF 导出
+- 默认用本机字体排版；需要校验分页时，可选加载系统字体字节，worker 读取后以内存 `FontFace` 注册，不经过 blob: 网络源
 - 自动保存到 Orca document session；`Ctrl+S` 由 Orca 主机写盘
 - 外部文件变化检测、冲突提示和导出副本
-- PDF 导出
 - 通过 LibreOffice 打开和保存旧版 `.doc`
 - 中文输入法候选窗口在 Orca 隔离 frame 中正常工作
-- **审阅模式**：工具栏 **审阅** 进入 Folio 编辑器，支持修订开关、所有标记、评论、回复和右侧评论栏；保存后写回当前文档
-- 评论和修订以标准 OOXML 保存，Agent 可以直接读取 `comments.xml`、`w:ins` 和 `w:del`
 - 界面中文，项目文档中英双语
-
-审阅模式使用独立加载的 Apache-2.0 编辑器 [Folio](https://github.com/stella/folio)。正常写作仍使用当前文档引擎和系统字体排版；两套编辑器之间只交换标准 DOCX 字节。
 
 ## 使用
 
@@ -63,9 +64,10 @@ pnpm run pack         # 生成 dist-plugin/
 | 打开文档 | 在 Orca 文件树里点击 `.docx`、`.docm`、`.dotx` 或 `.doc` |
 | 新建文档 | 标签栏 **+** → **Word 文档**，或命令面板里的同名项 |
 | 保存 | `Ctrl+S`（由 Orca 捕获并写盘） |
-| 另存副本 | 冲突或错误提示中的 **导出副本** |
+| 添加评论 | 选中文字 → 浮动批注按钮；右侧批注栏可以直接回复和解决 |
+| 修订 | 工具栏 **修订**；标记视图选择器控制显示方式 |
+| 查找 | `Ctrl+F`，编辑器自带的查找/替换面板 |
 | 导出 PDF | 状态栏 **导出 PDF**，使用 Orca 原生保存对话框 |
-| 查找 | `Ctrl+F`，编辑器自带的查找/导航面板 |
 | 关闭 | Orca 标签页；有未保存修改时由 Orca 提示 |
 
 `Ctrl+S` 由 Orca 主机捕获，frame 通过 `orca.on('editor.flush')` 在写盘前提交最新字节；工具栏不提供第二个保存入口，避免两套写盘状态。
@@ -84,12 +86,13 @@ pnpm run pack         # 生成 dist-plugin/
 
 ## 外观与设置
 
-编辑器外壳跟随 Orca 注入的 `--orca-*` 变量和 `light`/`dark` 类；工具栏与弹层再映射到 Word 的语义色板：
+编辑器外壳跟随 Orca 注入的 `--orca-*` 变量和 `light`/`dark` 类；Folio 的 `--doc-*` 语义色再映射到 Word 的界面色板：
 
 - `orca.on('theme')` 在切换主题时原地更新，文档不重新加载。
 - 浅色和深色各有一套控件状态：悬停、按下、选中、焦点。强调色使用 Word Fluent 蓝（浅色 `#0f6cbd`，深色 `#479ef5`）。
 - 文档页面默认保持 Word 原色；需要暗色纸张时可在设置里切换。
-- 工具栏使用编辑器自带的完整控件集，文档区使用真实字体字节排版；界面字体跟随 Orca。
+- 工具栏保留 Folio 的完整控件集；窗口变窄时，字体/字号自动移到工具栏上方的一行，避免被折叠进溢出菜单。
+- 页面白色纸张外是 Orca 画布；评论栏使用界面色，阅读区和文档纸张分离。
 
 Orca 的 **Appearance** 页面没有第三方外观扩展点，Word 专属设置位于 **Settings → Plugins → Orca Word**，状态栏 **视图** 弹层提供快捷入口：
 
@@ -98,12 +101,10 @@ Orca 的 **Appearance** 页面没有第三方外观扩展点，Word 专属设置
 | 主题 | 跟随 Orca | 跟随 / 浅色 / 深色 |
 | 纸张 | 文档原色 | 文档原色 / 暖色纸张 / 暗色纸张 |
 | 工具栏密度 | 舒适 | 舒适 / 紧凑 |
-| 显示菜单栏 | 否 | Format / Insert 菜单 |
-| 显示标尺 | 否 | 水平标尺 |
-| 默认缩放 | 120% | 窗口变窄时自动缩小 |
+| 初始缩放 | 100% | 打开时的比例；也可用状态栏 − / + 调整 |
 | 新建文档默认字体 | 等线 | 只影响新建的空白文档 |
-| 系统字体字节 | 自动 | 自动 / 始终 / 从不 |
-| 字体字节上限 | 48 MB | 单次文档的字体字节预算 |
+| 字体加载 | 本机字体 | 本机字体 / 加载字体字节 / 不加载 |
+| 字体字节上限 | 48 MB | 选择加载字体字节时的单次预算 |
 | LibreOffice 路径 | 空 | 空则自动检测 |
 | 启用 .doc 兼容转换 | 是 | 关闭后 `.doc` 显示提示 |
 
@@ -118,8 +119,8 @@ Orca 的 **Appearance** 页面没有第三方外观扩展点，Word 专属设置
 | 平台 | 状态 | 说明 |
 |---|---|---|
 | Windows 10/11 | 稳定 | 系统字体发现、LibreOffice、PDF 和 `.doc` 转换 |
-| macOS | 实验性 | `.docx` 编辑、LibreOffice、PDF 和 `.doc` 转换；系统字体排版未实现 |
-| Linux | 实验性 | `.docx` 编辑、LibreOffice、PDF 和 `.doc` 转换；系统字体排版未实现 |
+| macOS | 实验性 | `.docx` 编辑、LibreOffice、PDF 和 `.doc` 转换；系统字体发现未实现 |
+| Linux | 实验性 | `.docx` 编辑、LibreOffice、PDF 和 `.doc` 转换；系统字体发现未实现 |
 
 ## 工作原理
 
@@ -128,15 +129,15 @@ flowchart LR
   A[Orca 文件树] --> B[Word 自定义编辑器 frame]
   B --> C[orca.document.session]
   C --> D[Orca 写盘 / 外部变更检测]
-  B --> E[工具栏 / 状态栏 / 主题变量]
+  B --> E[Folio 编辑、评论、修订]
   B -->|plugin.request 分块| F[插件 worker]
   F --> G[fonts.mjs<br/>系统字体]
   F --> H[convert.mjs<br/>LibreOffice]
 ```
 
-- **编辑核心**：`@docx-editor.dev/core` + `@docx-editor.dev/react`，解析、排版、编辑、序列化都在 frame 内完成。
+- **编辑核心**：`@stll/folio-react` + `@stll/folio-core`。解析、排版、编辑、评论、修订和序列化都在 frame 内完成；只有一个编辑面。
 - **保存**：frame 在用户停止输入后序列化整包 DOCX，调用 `session.change`；Orca 在 `Ctrl+S` 时写盘。外部修改由 Orca 的 session 检测，冲突时提供导出副本或重新加载。
-- **字体**：worker 读取系统字体，gzip 后按 512 KB 分块返回；frame 用 `createFontSource` 生成真实字体字节，缓存在 IndexedDB。只加载文档实际使用的字体族。
+- **字体**：默认使用本机字体；选择“加载字体字节”后，worker 读取系统字体，gzip 后按 512 KB 分块返回，frame 用字体字节构造内存 `FontFace`，注册到 `document.fonts`，缓存在 IndexedDB。Orca 的插件 frame 禁止 `blob:` 字体源，因此不生成对象 URL。
 - **`.doc` / PDF**：worker 使用串行队列调用 LibreOffice，每次转换使用独立用户配置目录，超时和取消由 AbortSignal 控制。
 - **安全检查**：保存前读取 ZIP 中央目录，比较关键部件（`word/document.xml`、`[Content_Types].xml`、`_rels/.rels`、`vbaProject.bin`）；关键部件丢失时阻止保存，并提示先导出副本。
 - **IME**：Orca 的隔离 `<webview>` 不会在程序化聚焦时建立原生输入上下文；插件使用一个隐藏的原生 editable 完成一次焦点交接，再把焦点交回正文。
@@ -151,7 +152,7 @@ pnpm typecheck       # TypeScript
 pnpm smoke           # Windows + LibreOffice 下运行 worker 冒烟
 orca plugin test .   # document session 测试
 pnpm run pack        # 导出 dist-plugin/
-pnpm run archive     # 生成 release/orca-word-2.1.0.zip
+pnpm run archive     # 生成 release/orca-word-3.0.0.zip
 ```
 
 CI 在 Linux 上执行 TypeScript 检查、构建、打包和发布包检查。`types/` 是 Orca 插件 API 的类型快照，CI 不依赖 Orca 桌面端。
@@ -169,10 +170,10 @@ lib/
   coexist.mjs       官方 Word 插件检测
   temp.mjs          临时目录与清理
 src/
-  App.tsx           编辑器界面、session、冲突与状态
+  App.tsx           单一 Folio 界面、session、冲突与状态
   native/           session、字体、设置、主题、DOCX 工具
   ui/               状态栏、提示、加载、视图设置、IME 焦点桥
-  theme.css         Orca 变量映射与外壳样式
+  theme.css         Orca 变量映射、Folio 语义色与外壳样式
 types/              Orca 插件 API 类型快照
 test/fixtures/      冒烟文档
 ```
@@ -181,11 +182,11 @@ test/fixtures/      冒烟文档
 
 - `.doc` 依赖 LibreOffice，转换时间由它决定；复杂排版建议先另存为 `.docx`。
 - 浏览器客户端没有 isolated frame，此插件会在 Source 中打开并提示需要 Orca 桌面端。
-- macOS/Linux 的系统字体精确排版尚未实现；编辑和转换可用，分页可能与 Word 有差异。
+- macOS/Linux 的系统字体发现尚未实现；编辑和转换可用，分页可能与 Word 有差异。
 - Orca 的隔离 frame 不会在 pointerdown 时自动聚焦 guest WebContents；插件使用隐藏原生 editable 建立 IME 上下文，再交回正文。若 Orca 后续修复 guest 焦点，可以移除这一层。
-- 字体字节分块首次加载大 CJK 字体需要几秒；之后由 IndexedDB 缓存。
+- 选择“加载字体字节”时，大 CJK 字体首次加载会占用数秒；之后由 IndexedDB 缓存。默认的本机字体模式不等待字体字节。
 - 保存前检查只能阻止关键 OOXML 部件丢失；文本框、SmartArt、部分域代码等引擎未完整建模的内容可能被简化，保存前请用副本检查。
-- 审阅模式使用 Folio 独立排版，字体和分页可能与正常编辑器略有差异；适合批注和修订，完成后回到正常编辑器。
+- 窄窗口下部分次要格式和修订操作会进入工具栏的 **更多格式设置** 菜单；字体和字号保持在独立字体行。
 - 本机没有安装 LibreOffice 时，`.doc` 和 PDF 不可用；`.docx` 编辑不受影响。
 
 ## 许可证
