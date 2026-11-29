@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.0.4 — 2026-11-29
+
+- Restored the standard blinking input caret.
+- Added high-contrast SVG mouse pointers for the document page and text:
+  a black arrow/beam with a white outline on document and warm paper, and a
+  white arrow/beam with a black outline on dark paper.
+- The pointer no longer blends into the white sheet or changes appearance
+  between the page background and text.
+
 ## 3.0.3 — 2026-11-29
 
 - Disabled the blinking animation on Folio’s custom caret so it stays solid
