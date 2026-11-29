@@ -264,6 +264,11 @@ body {
   background: var(--word-field-hover);
 }
 
+.word-fontbar__icon--active {
+  border-color: var(--word-accent);
+  background: var(--word-accent-soft);
+}
+
 .word-fontbar :is(select, input, button):focus-visible {
   border-color: var(--word-accent);
   outline: 2px solid var(--word-accent);
@@ -492,9 +497,29 @@ body {
 }
 
 /* Comments drawer / outline share the chrome surface, not the paper. */
-.word-shell .word-editor :is(.docx-comments-sidebar, [data-testid="comments-sidebar"], .folio-outline) {
-  background: var(--word-ribbon-bg);
+.word-shell .word-editor :is(
+  .docx-comments-sidebar,
+  [data-testid="comments-sidebar"],
+  .folio-outline,
+  .folio-outline--column,
+  .folio-outline--rail
+) {
+  background: var(--word-ribbon-bg) !important;
   color: var(--word-ribbon-fg);
+}
+
+.word-shell .word-editor .folio-outline-depth-control select,
+.word-shell .word-editor .folio-outline-tick-label {
+  border-color: var(--word-field-border) !important;
+  background: var(--word-menu-bg) !important;
+  color: var(--word-ribbon-fg) !important;
+}
+
+/* The page number already lives in the status bar. Folio's transient
+   page-of-total overlay is the white box that appears at the right while
+   scrolling, so keep it out of the document surface. */
+.word-shell .word-editor [role="status"][aria-live="polite"] {
+  display: none !important;
 }
 
 .word-shell .word-editor :is(.docx-comments-sidebar, [data-testid="comments-sidebar"]) {
@@ -566,6 +591,15 @@ body {
 .word-status__button:focus-visible {
   outline: 2px solid var(--word-accent);
   outline-offset: -1px;
+}
+
+.word-status__outline {
+  color: var(--word-ribbon-muted);
+}
+
+.word-status__outline--active {
+  background: var(--word-accent-soft);
+  color: var(--word-ribbon-fg);
 }
 
 .word-status__zoom {
@@ -920,6 +954,12 @@ body {
 .folio-root ::-webkit-scrollbar-thumb:hover {
   background: var(--word-ribbon-muted);
   background-clip: content-box;
+}
+
+@media (max-width: 1399px) {
+  .word-status__outline {
+    display: none;
+  }
 }
 
 @media (max-width: 640px) {

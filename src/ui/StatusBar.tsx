@@ -10,9 +10,11 @@ interface StatusBarProps {
   fontStatus: FontStatus
   page: { current: number; total: number } | null
   zoom: number
+  outlineOpen: boolean
   settingsOpen: boolean
   onOpenSettings: () => void
   onExportPdf: () => void
+  onToggleOutline: () => void
   onZoomOut: () => void
   onZoomIn: () => void
   onZoomReset: () => void
@@ -27,9 +29,11 @@ export function StatusBar({
   fontStatus,
   page,
   zoom,
+  outlineOpen,
   settingsOpen,
   onOpenSettings,
   onExportPdf,
+  onToggleOutline,
   onZoomOut,
   onZoomIn,
   onZoomReset
@@ -80,6 +84,14 @@ export function StatusBar({
         {saveLabel}
       </span>
       <span className="word-status__spacer" />
+      <button
+        type="button"
+        className={`word-status__button word-status__outline${outlineOpen ? ' word-status__outline--active' : ''}`}
+        aria-pressed={outlineOpen}
+        onClick={onToggleOutline}
+      >
+        {text.outline}
+      </button>
       <span
         className={`word-status__item word-status__font${fontWarning ? ' word-status__font--warn' : ''}`}
         title={fontTitle}

@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.0.2 — 2026-11-29
+
+- Closed the document outline by default and added an outline toggle to the
+  compact font row and the status bar.
+- Styled the outline panel and its heading-depth selector from the application
+  palette, removing the white panel/control in dark mode.
+- Removed Folio's transient right-side page-of-total overlay, which appeared
+  as a white box while scrolling; the status bar already shows the page.
+
 ## 3.0.1 — 2026-11-29
 
 - Fixed table column and row insertion failing with

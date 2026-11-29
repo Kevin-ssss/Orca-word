@@ -124,6 +124,7 @@ export function App() {
   const [page, setPage] = useState<PageState | null>(null)
   const [zoom, setZoom] = useState(1)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [outlineOpen, setOutlineOpen] = useState(false)
   const [editorReady, setEditorReady] = useState(false)
   const [selectedFontSize, setSelectedFontSize] = useState<number | null>(null)
   const [selectedFontFamily, setSelectedFontFamily] = useState<string | null>(null)
@@ -736,6 +737,7 @@ export function App() {
       setEditorReady(false)
       changeSeqRef.current = 0
       selectionRef.current = null
+      setOutlineOpen(false)
       setSelectedFontFamily(null)
       setSelectedFontSize(null)
       setFontSizeDraft('')
@@ -1109,6 +1111,24 @@ export function App() {
                 />
                 <button
                   type="button"
+                  className={`word-fontbar__icon${outlineOpen ? ' word-fontbar__icon--active' : ''}`}
+                  title={text.toggleOutline}
+                  aria-label={text.toggleOutline}
+                  aria-pressed={outlineOpen}
+                  onClick={() => setOutlineOpen((open) => !open)}
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M4 6h2M4 12h2M4 18h2M9 6h11M9 12h11M9 18h11"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </button>
+                <button
+                  type="button"
                   className="word-fontbar__icon"
                   title={text.switchLanguage}
                   aria-label={text.switchLanguage}
@@ -1150,6 +1170,7 @@ export function App() {
               showToolbar={!readOnly}
               showZoomControl
               showReviewControls
+              showOutline={outlineOpen}
               keyboardShortcuts="document"
               autoOpenReviewSidebar
               fontFamilies={fontFamilies}
@@ -1181,9 +1202,11 @@ export function App() {
           fontStatus={fontStatus}
           page={page}
           zoom={zoom}
+          outlineOpen={outlineOpen}
           settingsOpen={settingsOpen}
           onOpenSettings={() => setSettingsOpen((open) => !open)}
           onExportPdf={() => void exportPdf()}
+          onToggleOutline={() => setOutlineOpen((open) => !open)}
           onZoomOut={() => changeZoom(-0.1)}
           onZoomIn={() => changeZoom(0.1)}
           onZoomReset={() => editorRef.current?.setZoom(1)}
