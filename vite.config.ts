@@ -7,6 +7,23 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   base: './',
   plugins: [react()],
+  resolve: {
+    // ProseMirror nodes and slices carry constructors. Two installed model
+    // versions make every clipboard parse throw and fall back to a native
+    // `insertFromPaste` beforeinput, which the canonical session refuses.
+    dedupe: [
+      'prosemirror-commands',
+      'prosemirror-dropcursor',
+      'prosemirror-gapcursor',
+      'prosemirror-history',
+      'prosemirror-keymap',
+      'prosemirror-model',
+      'prosemirror-state',
+      'prosemirror-tables',
+      'prosemirror-transform',
+      'prosemirror-view',
+    ],
+  },
   build: {
     outDir: 'web',
     emptyOutDir: true,

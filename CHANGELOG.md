@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.0.5 — 2026-11-29
+
+- Fixed cut, copy and paste failing with `Input insertFromPaste is
+  unavailable in this session.` The bundle carried two ProseMirror model
+  versions; parsing a clipboard slice threw before the editor could handle the
+  paste, so the native paste fell through to the canonical session and was
+  refused.
+- Pinned every ProseMirror package and added Vite resolve deduplication, so one
+  model class is shared by the editor, tables, clipboard parsing and drops.
+- Verified cut/paste, rich HTML paste (bold preserved), bold shortcut,
+  Enter/Backspace and undo/redo without session-input refusals.
+
 ## 3.0.4 — 2026-11-29
 
 - Restored the standard blinking input caret.
