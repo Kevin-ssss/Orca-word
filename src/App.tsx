@@ -187,6 +187,8 @@ export function App() {
   const fontSetRef = useRef<LoadedFontSet | null>(null)
   const loadedFontFamiliesRef = useRef<Set<string>>(new Set())
   const loadingFontFamiliesRef = useRef<Map<string, Promise<boolean>>>(new Map())
+  const extraFontFacesRef = useRef<FontFace[]>([])
+  const fontGenerationRef = useRef(0)
   const selectionRef = useRef<{ from: number; to: number } | null>(null)
   const zoomSettingRef = useRef(settings.zoom)
   const markChangedRef = useRef<() => void>(() => {})
@@ -247,10 +249,10 @@ export function App() {
             }
           }
           let output = await save(selective)
-          if (!output && selective) {
+          if ((!output || output.byteLength === 0) && selective) {
             output = await save(false)
           }
-          return output ? new Uint8Array(output) : null
+          return output && output.byteLength > 0 ? new Uint8Array(output) : null
         })
       serializeChainRef.current = task
       return task
@@ -283,10 +285,21 @@ export function App() {
       return
     }
     const bytes = await serialize()
-    if (!bytes) {
+    if (!bytes || bytes.byteLength === 0) {
       return
     }
     try {
+      try {
+        checkPackage(bytes)
+      } catch (cause) {
+        const full = await serialize(false)
+        if (!full || full.byteLength === 0) {
+          throw cause
+        }
+        checkPackage(full)
+        bundle.session.change(full)
+        return
+      }
       bundle.session.change(bytes)
     } catch (cause) {
       const text = message(cause)
@@ -297,7 +310,7 @@ export function App() {
       }
       setSaveState('error')
     }
-  }, [serialize])
+  }, [checkPackage, serialize])
 
   const scheduleCommit = useCallback(() => {
     if (!readyRef.current || formatRef.current !== 'docx') {
@@ -439,7 +452,7 @@ export function App() {
       setConflict(null)
       setError(null)
       const docx = await serialize(false)
-      if (!docx) {
+      if (!docx || docx.byteLength === 0) {
         throw new Error('编辑器尚未载入文档，无法保存')
       }
       checkPackage(docx)
@@ -587,13 +600,26 @@ export function App() {
       return
     }
     let alive = true
-    void loadFontCatalog().then((families) => {
-      if (alive) {
+    let attempts = 0
+    let retry = 0
+    const load = () => {
+      void loadFontCatalog().then((families) => {
+        if (!alive) {
+          return
+        }
         setSystemFontFamilies(families)
-      }
-    })
+        if (families.length === 0 && attempts < 2) {
+          attempts += 1
+          retry = window.setTimeout(load, 1000)
+        }
+      })
+    }
+    load()
     return () => {
       alive = false
+      if (retry !== 0) {
+        window.clearTimeout(retry)
+      }
     }
   }, [editorReady])
 
@@ -627,7 +653,10 @@ export function App() {
           document.fonts.add(face)
         }
         fontSetRef.current = loaded
-        loadedFontFamiliesRef.current = new Set(loaded.faces.map((face) => face.family.toLowerCase()))
+        loadedFontFamiliesRef.current = new Set([
+          ...extraFontFacesRef.current.map((face) => face.family.toLowerCase()),
+          ...loaded.faces.map((face) => face.family.toLowerCase())
+        ])
         window.requestAnimationFrame(() => {
           editorRef.current?.getEditorRef()?.relayout()
         })
@@ -735,7 +764,7 @@ export function App() {
   useEffect(() => {
     const markInteraction = (event: Event) => {
       const target = event.target instanceof Element ? event.target : null
-      if (target?.closest('.folio-editor')) {
+      if (target?.closest('.word-shell')) {
         interactedRef.current = true
       }
     }
@@ -752,6 +781,10 @@ export function App() {
     const current = fontSetRef.current
     fontSetRef.current = null
     current?.revoke()
+    for (const face of extraFontFacesRef.current) {
+      document.fonts.delete(face)
+    }
+    extraFontFacesRef.current = []
     clearCommitTimer()
   }, [clearCommitTimer])
 
@@ -838,10 +871,22 @@ export function App() {
       setSelectedFontSize(null)
       setFontSizeDraft('')
       fontAbortRef.current?.abort()
+      fontGenerationRef.current += 1
+      loadedFontFamiliesRef.current.clear()
+      loadingFontFamiliesRef.current.clear()
       const previousFonts = fontSetRef.current
       fontSetRef.current = null
       if (previousFonts) {
         window.setTimeout(() => previousFonts.revoke(), 3000)
+      }
+      const previousExtraFaces = extraFontFacesRef.current
+      extraFontFacesRef.current = []
+      if (previousExtraFaces.length > 0) {
+        window.setTimeout(() => {
+          for (const face of previousExtraFaces) {
+            document.fonts.delete(face)
+          }
+        }, 3000)
       }
       try {
         setDirty(false)
@@ -1012,6 +1057,7 @@ export function App() {
     if (settingsRef.current.loadSystemFontBytes === 'never') {
       return Promise.resolve(false)
     }
+    const generation = fontGenerationRef.current
     const task = loadFolioFonts(
       [family],
       settingsRef.current,
@@ -1021,28 +1067,21 @@ export function App() {
     )
       .then((loaded) => {
         if (loaded.faces.length === 0) {
+          if (settingsRef.current.language === 'zh-CN') {
+            notify(`本机未找到字体 ${family}`)
+          } else {
+            notify(`Font ${family} was not found on this machine`)
+          }
           return false
         }
-        let holder = fontSetRef.current
-        if (!holder) {
-          const faces: FontFace[] = []
-          holder = {
-            faces,
-            families: [],
-            revoke: () => {
-              for (const face of faces) {
-                document.fonts.delete(face)
-              }
-            }
-          }
-          fontSetRef.current = holder
+        if (generation !== fontGenerationRef.current) {
+          return false
         }
         for (const face of loaded.faces) {
           document.fonts.add(face)
-          holder.faces.push(face)
+          extraFontFacesRef.current.push(face)
           loadedFontFamiliesRef.current.add(face.family.toLowerCase())
         }
-        holder.families.push(family)
         loadedFontFamiliesRef.current.add(key)
         editorRef.current?.getEditorRef()?.relayout()
         return true
@@ -1076,7 +1115,7 @@ export function App() {
     if (!Number.isFinite(size) || size <= 0) {
       return
     }
-    const points = Math.min(400, Math.max(1, Math.round(size)))
+    const points = Math.min(400, Math.max(1, Math.round(size * 2) / 2))
     const editor = restoreSelection()
     if (!editor) {
       return
@@ -1257,7 +1296,7 @@ export function App() {
                   type="number"
                   min={1}
                   max={400}
-                  step={1}
+                  step={0.5}
                   value={fontSizeDraft}
                   onChange={(event) => setFontSizeDraft(event.target.value)}
                   onBlur={() => applyFontSize(Number(fontSizeDraft))}

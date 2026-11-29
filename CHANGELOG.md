@@ -1,5 +1,22 @@
 # Changelog
 
+## 3.0.8 — 2026-11-29
+
+- Treat any interaction inside the Word shell (font row, review controls,
+  comments, status bar) as user activity, so font and comment edits reliably
+  mark the document dirty and autosave.
+- Validate the package before autosave too; when selective serialization omits
+  a critical part, retry once with a full save instead of blocking the change.
+- Reject empty serialization output instead of writing an empty document.
+- Keep selected font faces outside the document-font set so a later font reload
+  cannot revoke a face the user just selected.
+- Retry an empty system-font catalog, match catalog aliases when checking
+  installed families, and register the common 华文/仿宋/楷体/等线 aliases.
+- Support half-point font sizes and expand the class-singleton deduplication to
+  Folio, docx-core, React and Yjs.
+- The visible font catalog and on-demand 黑体 loading now use the real installed
+  font bytes and aliases.
+
 ## 3.0.7 — 2026-11-29
 
 - Populated the font picker from the complete system font catalog instead of

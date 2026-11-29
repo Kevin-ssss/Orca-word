@@ -18,13 +18,46 @@ const FAMILY_ALIASES: Readonly<Record<string, readonly string[]>> = {
   nsimsun: ['新宋体'],
   仿宋: ['FangSong'],
   fangsong: ['仿宋'],
+  仿宋_gb2312: ['FangSong_GB2312'],
+  fangsong_gb2312: ['仿宋_GB2312'],
   楷体: ['KaiTi'],
   kaiti: ['楷体'],
+  楷体_gb2312: ['KaiTi_GB2312'],
+  kaiti_gb2312: ['楷体_GB2312'],
   微软雅黑: ['Microsoft YaHei'],
   'microsoft yahei': ['微软雅黑'],
+  '微软雅黑 light': ['Microsoft YaHei Light'],
+  'microsoft yahei light': ['微软雅黑 Light'],
   等线: ['DengXian'],
   dengxian: ['等线'],
-  方正小标宋简体: ['FZXiaoBiaoSong-B05S']
+  '等线 light': ['DengXian Light'],
+  'dengxian light': ['等线 Light'],
+  方正小标宋简体: ['FZXiaoBiaoSong-B05S'],
+  fzxiaobiaosongb05s: ['方正小标宋简体'],
+  华文宋体: ['STSong'],
+  stsong: ['华文宋体'],
+  华文黑体: ['STHeiti'],
+  stheiti: ['华文黑体'],
+  华文楷体: ['STKaiti'],
+  stkaiti: ['华文楷体'],
+  华文仿宋: ['STFangsong'],
+  stfangsong: ['华文仿宋'],
+  华文细黑: ['STXihei'],
+  stxihei: ['华文细黑'],
+  华文琥珀: ['STHupo'],
+  sthupo: ['华文琥珀'],
+  华文中宋: ['STZhongsong'],
+  stzhongsong: ['华文中宋'],
+  华文彩云: ['STCaiyun'],
+  stcaiyun: ['华文彩云'],
+  华文行楷: ['STXingkai'],
+  stxingkai: ['华文行楷'],
+  华文新魏: ['STXinwei'],
+  stxinwei: ['华文新魏'],
+  华文隶书: ['STLiti'],
+  stliti: ['华文隶书'],
+  华文姚体: ['STYaoTi'],
+  styaoti: ['华文姚体']
 }
 
 function familyAliases(family: string): string[] {
@@ -77,7 +110,13 @@ let catalogPromise: Promise<string[]> | null = null
 async function fontCatalog(): Promise<string[]> {
   if (!catalogPromise) {
     catalogPromise = workerRequest<{ families: string[] }>('fonts.list')
-      .then((value) => (Array.isArray(value?.families) ? value.families : []))
+      .then((value) => {
+        const families = Array.isArray(value?.families) ? value.families : []
+        if (families.length === 0) {
+          catalogPromise = null
+        }
+        return families
+      })
       .catch(() => {
         catalogPromise = null
         return []
@@ -292,7 +331,9 @@ export async function loadFolioFonts(
     ? new Set(catalog.map((family) => family.toLowerCase()))
     : null
   const usable = supported
-    ? families.filter((family) => supported.has(family.toLowerCase()))
+    ? families.filter((family) =>
+        familyAliases(family).some((alias) => supported.has(alias.toLowerCase()))
+      )
     : families
   const requests = usable.flatMap((family) =>
     facesFor(family, settings.loadSystemFontBytes === 'always')
