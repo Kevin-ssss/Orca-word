@@ -10,6 +10,7 @@ import {
   setFontSize
 } from '@stll/folio-core/prosemirror'
 import { buildFontOperations } from './editor/fontRange'
+import { useShortcutPriority } from './editor/shortcuts'
 import { Banner } from './ui/Banner'
 import { Loading } from './ui/Loading'
 import { StatusBar } from './ui/StatusBar'
@@ -17,6 +18,7 @@ import { ViewSettings } from './ui/ViewSettings'
 import { useFolioAttributeText } from './ui/useFolioAttributeText'
 import { UI_TEXT } from './ui/i18n'
 import { useImeFocusBridge } from './ui/useImeFocusBridge'
+import { useShortcutPolicy } from './ui/useShortcutPolicy'
 import {
   baselinePackage,
   copyName,
@@ -139,6 +141,7 @@ function fontFamilyName(value: unknown, preferEastAsia = false): string | null {
  */
 export function App() {
   const { settings, setSetting } = useSettings()
+  const { policy: shortcutPolicy, setShortcut } = useShortcutPolicy()
   const { colorMode: systemColorMode } = useOrcaTheme()
   const colorMode = effectiveColorMode(settings.theme, systemColorMode)
   const text = UI_TEXT[settings.language]
@@ -365,6 +368,9 @@ export function App() {
     scheduleCommit()
   }, [scheduleCommit])
   markChangedRef.current = markChanged
+
+  const markShortcutEdit = useCallback(() => markChangedRef.current(), [])
+  useShortcutPriority(editorRef, shortcutPolicy, markShortcutEdit)
 
   const selectedBlockId = useCallback((): string | null => {
     const selection = window.getSelection()
@@ -1499,6 +1505,8 @@ export function App() {
             settings={settings}
             onChange={changeSetting}
             onClose={closeSettings}
+            shortcutPolicy={shortcutPolicy}
+            onShortcutChange={setShortcut}
           />
         ) : null}
 

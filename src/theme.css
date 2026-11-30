@@ -939,6 +939,28 @@ body {
   text-align: right;
 }
 
+.word-settings__section {
+  margin-top: 10px;
+  border-top: 1px solid var(--word-divider);
+  padding-top: 8px;
+}
+
+.word-settings__section-title {
+  margin-bottom: 4px;
+  color: var(--word-ribbon-fg);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.word-settings__key {
+  display: inline-block;
+  min-width: 72px;
+  color: var(--word-ribbon-muted);
+  font: inherit;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
 .word-settings__hint {
   margin: 10px 0 0;
   border-top: 1px solid var(--word-divider);

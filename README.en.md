@@ -12,13 +12,13 @@ Legacy `.doc` files and PDF export use a locally installed LibreOffice. File
 I/O goes through Orca's document session; the plugin does not start a local
 HTTP server.
 
-**Version 3.1.0. Windows is the stable platform; macOS/Linux are experimental.**
+**Version 3.2.0. Windows is the stable platform; macOS/Linux are experimental.**
 
 ## Install
 
 ### Install a release
 
-1. Download `orca-word-3.1.0.zip` from [Releases](https://github.com/Kevin-ssss/Orca-word/releases).
+1. Download `orca-word-3.2.0.zip` from [Releases](https://github.com/Kevin-ssss/Orca-word/releases).
 2. Extract it to a normal folder. The folder must contain `orca-plugin.json`
    directly.
 3. Open Orca → **Settings → Plugins** and enable **Plugin system**.
@@ -62,6 +62,8 @@ limit and symbolic links are rejected. `dist-plugin/` is the clean export.
 - A persistent font row above the ribbon keeps family, size, outline, language
   and settings visible at every window width.
 - Status bar with page, save state, font state, zoom stepper and PDF export.
+- Per-shortcut priority for bold, italic, underline, find, print and alignment:
+  document or Orca.
 - Local fonts are always fetched in chunks, cached in IndexedDB and registered
   as in-memory `FontFace` objects; no blob: font source is used.
 - Autosave through Orca's document session; `Ctrl+S` is owned by Orca.
@@ -128,7 +130,7 @@ pnpm typecheck
 pnpm smoke           # Windows + LibreOffice worker smoke test
 orca plugin test .   # document-session integration test
 pnpm run pack
-pnpm run archive     # release/orca-word-3.1.0.zip
+pnpm run archive     # release/orca-word-3.2.0.zip
 ```
 
 CI runs typecheck, build, pack and archive on Linux. `types/` is a checked-in
