@@ -7,13 +7,13 @@
 
 在 Orca 原生编辑器标签页里打开、编辑、批注和保存 Word 文档。编辑器只有一个界面：Folio 同时负责正文、评论、修订和右侧批注栏。`.doc` 与 PDF 导出由本机 LibreOffice 兼容转换；文件读写由 Orca 自己的 document session 完成，不启动本地 HTTP 服务。
 
-**版本：3.1.0。Windows 为稳定平台；macOS/Linux 为实验性平台。**
+**版本：3.2.0。Windows 为稳定平台；macOS/Linux 为实验性平台。**
 
 ## 下载与安装
 
 ### 安装发布包
 
-1. 从 [Releases](https://github.com/Kevin-ssss/Orca-word/releases) 下载 `orca-word-3.1.0.zip`。
+1. 从 [Releases](https://github.com/Kevin-ssss/Orca-word/releases) 下载 `orca-word-3.2.0.zip`。
 2. 解压到一个普通目录，确认该目录直接包含 `orca-plugin.json`。
 3. Orca → **Settings → Plugins**，打开 **Plugin system**。
 4. **Install plugin → 本地文件夹**，选择解压后的目录。
@@ -44,6 +44,7 @@ pnpm run pack         # 生成 dist-plugin/
 - 新建空白 Word 文档
 - 单一 Folio 编辑界面：字体、段落、表格、图片、查找、标尺和缩放都在同一处
 - 工具栏内直接切换修订、所有标记/最终视图/原始视图
+- 在设置中为加粗、斜体、下划线、查找、打印和对齐快捷键选择“文档优先”或“Orca 优先”
 - 选中文本后直接添加评论、回复和解决讨论；右侧批注栏与正文同步
 - 评论和修订保存为标准 OOXML：`comments.xml`、`commentsExtended.xml`、`w:ins`、`w:del`
 - 修订作者由设置中的 **修订作者** 控制，默认 `Kevin-ssss`
@@ -94,7 +95,7 @@ pnpm run pack         # 生成 dist-plugin/
 - 工具栏保留 Folio 的完整控件集；字体/字号固定在工具栏上方的一行，避免被折叠进溢出菜单。
 - 页面白色纸张外是 Orca 画布；评论栏使用界面色，阅读区和文档纸张分离。
 
-Orca 的 **Appearance** 页面没有第三方外观扩展点，Word 专属设置位于 **Settings → Plugins → Orca Word**，状态栏 **视图** 弹层提供快捷入口：
+Orca 的 **Appearance** 页面没有第三方外观扩展点，Word 专属设置位于 **Settings → Plugins → Orca Word**，状态栏 **视图** 弹层提供快捷入口，其中 **快捷键优先级** 可以逐项选择 Ctrl/⌘+B、I、U、F、P、L、E、R 由文档还是 Orca 响应：
 
 | 设置 | 默认 | 说明 |
 |---|---|---|
@@ -106,6 +107,7 @@ Orca 的 **Appearance** 页面没有第三方外观扩展点，Word 专属设置
 | 字体字节上限 | 48 MB | 单次加载本机字体字节的预算 |
 | LibreOffice 路径 | 空 | 空则自动检测 |
 | 启用 .doc 兼容转换 | 是 | 关闭后 `.doc` 显示提示 |
+| 快捷键优先级 | 文档 | 逐项选择 Word 编辑快捷键优先，或交回 Orca 全局快捷键 |
 
 ## 与官方 Word 预览插件共存
 
@@ -151,7 +153,7 @@ pnpm typecheck       # TypeScript
 pnpm smoke           # Windows + LibreOffice 下运行 worker 冒烟
 orca plugin test .   # document session 测试
 pnpm run pack        # 导出 dist-plugin/
-pnpm run archive     # 生成 release/orca-word-3.1.0.zip
+pnpm run archive     # 生成 release/orca-word-3.2.0.zip
 ```
 
 CI 在 Linux 上执行 TypeScript 检查、构建、打包和发布包检查。`types/` 是 Orca 插件 API 的类型快照，CI 不依赖 Orca 桌面端。

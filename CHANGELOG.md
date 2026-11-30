@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.2.0 — 2026-11-30
+
+- Added per-shortcut priority in the Word view settings. Bold, italic,
+  underline, find, print and paragraph alignment can run the document command
+  or be left to Orca's global shortcut.
+- Added `Ctrl/⌘+B`, `I`, `U`, `F`, `P`, `L`, `E` and `R` handling inside the
+  ProseMirror surface. Document priority runs the corresponding Folio command;
+  Orca priority leaves the event untouched.
+- Added persistent shortcut policy storage, a settings hint for conflicts with
+  Orca global keybindings, and bilingual labels.
+- Verified the shortcut row renders eight choices, `Ctrl+B` toggles bold in the
+  browser harness, and `Ctrl+F` opens the editor find dialog.
+
 ## 3.1.0 — 2026-11-30
 
 - Font commands now map selections through the live paragraph's physical text.

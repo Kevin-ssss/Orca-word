@@ -1,14 +1,28 @@
 import { useEffect, useRef } from 'react'
 import type { WordSettings } from '../native/types'
+import {
+  SHORTCUTS,
+  type ShortcutId,
+  type ShortcutPolicy,
+  type ShortcutPriority
+} from '../editor/shortcuts'
 import { UI_TEXT } from './i18n'
 
 interface ViewSettingsProps {
   settings: WordSettings
   onChange: <K extends keyof WordSettings>(key: K, value: WordSettings[K]) => void
   onClose: () => void
+  shortcutPolicy: ShortcutPolicy
+  onShortcutChange: (id: ShortcutId, priority: ShortcutPriority) => void
 }
 
-export function ViewSettings({ settings, onChange, onClose }: ViewSettingsProps) {
+export function ViewSettings({
+  settings,
+  onChange,
+  onClose,
+  shortcutPolicy,
+  onShortcutChange
+}: ViewSettingsProps) {
   const panelRef = useRef<HTMLDivElement | null>(null)
   const text = UI_TEXT[settings.language]
 
@@ -150,6 +164,28 @@ export function ViewSettings({ settings, onChange, onClose }: ViewSettingsProps)
         />
       </label>
 
+      <div className="word-settings__section">
+        <div className="word-settings__section-title">{text.shortcutSection}</div>
+        {SHORTCUTS.map((shortcut) => (
+          <label className="word-settings__row" key={shortcut.id}>
+            <span>
+              <kbd className="word-settings__key">Ctrl/⌘+{shortcut.key}</kbd>{' '}
+              {text[shortcut.label as keyof typeof text]}
+            </span>
+            <select
+              value={shortcutPolicy[shortcut.id]}
+              onChange={(event) =>
+                onShortcutChange(shortcut.id, event.target.value as ShortcutPriority)
+              }
+              aria-label={`${text[shortcut.label as keyof typeof text]} ${text.shortcutSection}`}
+            >
+              <option value="document">{text.shortcutDocument}</option>
+              <option value="orca">{text.shortcutOrca}</option>
+            </select>
+          </label>
+        ))}
+        <p className="word-settings__hint">{text.shortcutHint}</p>
+      </div>
       <p className="word-settings__hint">{text.hint}</p>
     </div>
   )
