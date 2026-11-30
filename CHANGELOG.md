@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.0.9 — 2026-11-29
+
+- Removed the font loading mode setting. Local font bytes are always fetched
+  for document fonts and for a selected family; there is no separate
+  "auto/always/never" behaviour.
+- Font family changes now write all script slots (`ascii`, `hAnsi`, `eastAsia`,
+  `cs`) through canonical run-property operations. Chinese text no longer stays
+  on SimSun when the toolbar says 黑体.
+- Font changes made through canonical operations explicitly mark the document
+  dirty, so autosave and Ctrl+S see them.
+- Verified against actual `simhei.ttf`: the body text changes from SimSun to
+  SimHei, the font bar shows 黑体, autosave fires, and explicit save ends at
+  已保存.
+
 ## 3.0.8 — 2026-11-29
 
 - Treat any interaction inside the Word shell (font row, review controls,

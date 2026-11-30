@@ -397,6 +397,8 @@ export function App() {
       })
       if (result.applied.length === 0) {
         setError(`${text.tableError}: ${result.skipped[0]?.message ?? result.skipped[0]?.reason ?? text.tableFailed}`)
+      } else {
+        markChangedRef.current()
       }
       window.requestAnimationFrame(() => {
         editorRef.current?.focus()
@@ -678,8 +680,7 @@ export function App() {
     editorReady,
     settings.defaultDocumentFont,
     settings.fontByteLimitMB,
-    settings.language,
-    settings.loadSystemFontBytes
+    settings.language
   ])
 
   useEffect(() => {
@@ -1054,16 +1055,11 @@ export function App() {
     if (pending) {
       return pending
     }
-    if (settingsRef.current.loadSystemFontBytes === 'never') {
-      return Promise.resolve(false)
-    }
     const generation = fontGenerationRef.current
     const task = loadFolioFonts(
       [family],
       settingsRef.current,
-      setFontStatus,
-      undefined,
-      true
+      setFontStatus
     )
       .then((loaded) => {
         if (loaded.faces.length === 0) {
@@ -1106,7 +1102,55 @@ export function App() {
     if (!editor) {
       return
     }
+    const docxEditor = editorRef.current
+    const view = docxEditor?.getEditorRef()?.getActiveView()
+    const snapshot = view && docxEditor ? docxEditor.createAIEditSnapshot() : null
+    const selection = view?.state.selection
+    if (editor && snapshot && selection && !selection.empty) {
+      type CanonicalOperation = Parameters<typeof editor.applyCanonicalOperations>[0][number]
+      const operations: CanonicalOperation[] = []
+      for (const block of snapshot.blocks) {
+        const anchor = snapshot.anchors[block.id]
+        if (!anchor) {
+          continue
+        }
+        const contentFrom = anchor.from + 1
+        const contentTo = anchor.to - 1
+        if (selection.to <= contentFrom || selection.from >= contentTo) {
+          continue
+        }
+        const start = Math.max(selection.from, contentFrom)
+        const end = Math.min(selection.to, contentTo)
+        if (end <= start) {
+          continue
+        }
+        const startOffset = Math.max(0, Math.min(block.text.length, start - contentFrom))
+        const endOffset = Math.max(startOffset, Math.min(block.text.length, end - contentFrom))
+        operations.push({
+          type: 'setRunProps',
+          from: { story: 'main', blockId: block.id, offset: startOffset },
+          to: { story: 'main', blockId: block.id, offset: endOffset },
+          patch: {
+            fontFamily: {
+              ascii: family,
+              hAnsi: family,
+              eastAsia: family,
+              cs: family
+            }
+          }
+        })
+      }
+      if (operations.length > 0) {
+        if (editor.applyCanonicalOperations(operations)) {
+          markChangedRef.current()
+          setSelectedFontFamily(family)
+          void ensureFontFamily(family)
+        }
+        return
+      }
+    }
     editor.executeCommand(setFontFamily(family))
+    markChangedRef.current()
     setSelectedFontFamily(family)
     void ensureFontFamily(family)
   }, [ensureFontFamily, restoreSelection])
@@ -1121,6 +1165,7 @@ export function App() {
       return
     }
     editor.executeCommand(setFontSize(points * 2))
+    markChangedRef.current()
     setSelectedFontSize(points)
     setFontSizeDraft(String(points))
   }, [restoreSelection])

@@ -1,7 +1,7 @@
 {
   "name": "orca-word",
   "private": true,
-  "version": "3.0.8",
+  "version": "3.0.9",
   "description": "A single-surface Word document editor plugin for Orca, with review, comments and tracked changes.",
   "license": "Apache-2.0",
   "author": "Kevin-ssss",
