@@ -1,5 +1,30 @@
 # Changelog
 
+## 3.1.0 — 2026-11-30
+
+- Font commands now map selections through the live paragraph's physical text.
+  A tracked deletion before the selection can no longer shift the format onto
+  the preceding run; tracked formatting records `w:rPrChange` with the configured
+  author.
+- Font and size changes on a collapsed caret update only stored marks, so they
+  no longer mark the document dirty or schedule an empty save.
+- The font row is persistent at every window width, uses the same command path
+  as the native toolbar, and fixes the system-font catalog memo dependency.
+- Autosave reports `已保存` after the session accepts committed bytes; export
+  and settings failures no longer show as save failures.
+- DOCX validation rejects unreadable ZIPs, checks the main part registration and
+  root relationship, and preserves macro-package baselines. `.docm` and `.dotx`
+  keep their own MIME types and copy suffixes.
+- Native font metadata no longer gzips a face before the IndexedDB cache is
+  consulted; TTC faces are extracted to standalone SFNTs, cache hits obey the
+  byte budget, incomplete catalogs retry, and shared downloads are no longer
+  cancelled by one caller's abort.
+- LibreOffice lookup no longer caches missing results; conversion transfers
+  validate output size and length, and support cancellation.
+- Settings close through the gear as well as the status-bar entry, return focus,
+  and Escape closes the panel.
+- English toolbar labels are styled by the same selectors as Chinese.
+
 ## 3.0.9 — 2026-11-29
 
 - Removed the font loading mode setting. Local font bytes are always fetched

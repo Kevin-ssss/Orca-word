@@ -102,6 +102,7 @@ export default function activate(orca) {
   )
   handle('doc.read', (runtime, input) => runtime.transfers.read(input))
   handle('doc.release', (runtime, input) => runtime.transfers.release(input))
+  handle('doc.cancel', (runtime, input) => runtime.transfers.cancel(input))
 
   orca.panels.handle('coexist.status', async () => await checkOfficialWordPlugin())
 

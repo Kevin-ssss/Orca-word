@@ -26,7 +26,10 @@ const files = {}
 await collect(SOURCE, '', files)
 const archive = zipSync(files, {
   level: 6,
-  mtime: new Date('1980-01-01T00:00:00Z')
+  // fflate writes this date with local getters. A UTC instant can fall in
+  // 1979 west of Greenwich, which fflate rejects; use a local 1980 date so the
+  // encoded ZIP timestamp is identical in every timezone.
+  mtime: new Date(1980, 0, 1, 0, 0, 0)
 })
 await mkdir(path.dirname(output), { recursive: true })
 await writeFile(output, archive)

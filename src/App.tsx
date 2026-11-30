@@ -9,6 +9,7 @@ import {
   setFontFamily,
   setFontSize
 } from '@stll/folio-core/prosemirror'
+import { buildFontOperations } from './editor/fontRange'
 import { Banner } from './ui/Banner'
 import { Loading } from './ui/Loading'
 import { StatusBar } from './ui/StatusBar'
@@ -17,12 +18,14 @@ import { useFolioAttributeText } from './ui/useFolioAttributeText'
 import { UI_TEXT } from './ui/i18n'
 import { useImeFocusBridge } from './ui/useImeFocusBridge'
 import {
-  collectEntries,
-  comparePackages,
+  baselinePackage,
   copyName,
   createBlankDocument,
+  documentFormat,
   documentMime,
-  isLegacyDoc
+  inspectPackage,
+  type DocumentFormat,
+  type PackageBaseline
 } from './native/docx'
 import {
   collectDocumentFontFamilies,
@@ -43,7 +46,7 @@ import type {
 
 type Phase = 'boot' | 'converting' | 'ready' | 'error'
 type SaveState = 'saved' | 'saving' | 'error'
-type Format = 'docx' | 'doc'
+type Format = DocumentFormat
 
 interface PageState {
   current: number
@@ -103,15 +106,18 @@ function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
   return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
 }
 
-/** Word stores a run font as per-script slots; the font box shows the Latin slot. */
-function fontFamilyName(value: unknown): string | null {
+/** Word stores a run font as per-script slots; Chinese selections read eastAsia. */
+function fontFamilyName(value: unknown, preferEastAsia = false): string | null {
   if (typeof value === 'string') {
     return value.trim().length > 0 ? value : null
   }
   if (value === null || typeof value !== 'object') {
     return null
   }
-  for (const key of ['ascii', 'hAnsi', 'eastAsia']) {
+  const keys = preferEastAsia
+    ? ['eastAsia', 'hAnsi', 'ascii']
+    : ['ascii', 'hAnsi', 'eastAsia']
+  for (const key of keys) {
     const candidate = Reflect.get(value, key)
     if (typeof candidate === 'string' && candidate.trim().length > 0) {
       return candidate
@@ -140,9 +146,10 @@ export function App() {
 
   const [phase, setPhase] = useState<Phase>('boot')
   const [format, setFormat] = useState<Format>('docx')
+  const [editingMode, setEditingMode] = useState<'editing' | 'suggesting'>('editing')
   const [documentBytes, setDocumentBytes] = useState<Uint8Array | null>(null)
   const [originalDocBytes, setOriginalDocBytes] = useState<Uint8Array | null>(null)
-  const [entryBaseline, setEntryBaseline] = useState<Set<string> | null>(null)
+  const [entryBaseline, setEntryBaseline] = useState<PackageBaseline | null>(null)
   const [readOnly, setReadOnly] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [saveState, setSaveState] = useState<SaveState>('saved')
@@ -174,7 +181,7 @@ export function App() {
   const formatRef = useRef<Format>('docx')
   const originalDocBytesRef = useRef<Uint8Array | null>(null)
   const documentBytesRef = useRef<Uint8Array | null>(null)
-  const entryBaselineRef = useRef<Set<string> | null>(null)
+  const entryBaselineRef = useRef<PackageBaseline | null>(null)
   const saveLockRef = useRef<Promise<void> | null>(null)
   const saveNowRef = useRef<() => Promise<void>>(async () => {})
   const replaceRef = useRef<(value: Uint8Array) => Promise<void>>(async () => {})
@@ -189,6 +196,7 @@ export function App() {
   const loadingFontFamiliesRef = useRef<Map<string, Promise<boolean>>>(new Map())
   const extraFontFacesRef = useRef<FontFace[]>([])
   const fontGenerationRef = useRef(0)
+  const documentGenerationRef = useRef(0)
   const selectionRef = useRef<{ from: number; to: number } | null>(null)
   const zoomSettingRef = useRef(settings.zoom)
   const markChangedRef = useRef<() => void>(() => {})
@@ -213,7 +221,6 @@ export function App() {
   const fail = useCallback((cause: unknown) => {
     setError(message(cause))
     setPhase((current) => (current === 'boot' || current === 'converting' ? 'error' : current))
-    setSaveState('error')
   }, [])
 
   const handleEditorError = useCallback((cause: Error) => {
@@ -263,10 +270,13 @@ export function App() {
   const checkPackage = useCallback(
     (bytes: Uint8Array) => {
       const baseline = entryBaselineRef.current
-      if (!baseline || bytes.byteLength === 0) {
+      if (bytes.byteLength === 0) {
         return
       }
-      const check = comparePackages(baseline, collectEntries(bytes))
+      const check = inspectPackage(bytes, baseline)
+      if (check.invalid.length > 0) {
+        throw new Error(`保存已阻止：${check.invalid.join('；')}。请先导出副本检查文档。`)
+      }
       if (check.criticalMissing.length > 0) {
         throw new Error(
           `保存已阻止：关键部件 ${check.criticalMissing.join('、')} 会丢失。请先导出副本检查文档。`
@@ -284,23 +294,36 @@ export function App() {
     if (!bundle) {
       return
     }
+    const generation = documentGenerationRef.current
+    const sequence = changeSeqRef.current
     const bytes = await serialize()
-    if (!bytes || bytes.byteLength === 0) {
+    if (!bytes || bytes.byteLength === 0 || generation !== documentGenerationRef.current) {
       return
+    }
+    const accept = () => {
+      if (generation !== documentGenerationRef.current) {
+        return
+      }
+      const unchanged = sequence === changeSeqRef.current
+      setDirty(!unchanged)
+      dirtyRef.current = !unchanged
+      setSaveState('saved')
     }
     try {
       try {
         checkPackage(bytes)
       } catch (cause) {
         const full = await serialize(false)
-        if (!full || full.byteLength === 0) {
+        if (!full || full.byteLength === 0 || generation !== documentGenerationRef.current) {
           throw cause
         }
         checkPackage(full)
         bundle.session.change(full)
+        accept()
         return
       }
       bundle.session.change(bytes)
+      accept()
     } catch (cause) {
       const text = message(cause)
       if (/changed outside|conflict/i.test(text)) {
@@ -313,7 +336,7 @@ export function App() {
   }, [checkPackage, serialize])
 
   const scheduleCommit = useCallback(() => {
-    if (!readyRef.current || formatRef.current !== 'docx') {
+    if (!readyRef.current || formatRef.current === 'doc') {
       return
     }
     clearCommitTimer()
@@ -376,16 +399,12 @@ export function App() {
       return
     }
     try {
-      const trackChanges =
-        document
-          .querySelector('[aria-label="切换修订"], [aria-label="Toggle Track Changes"]')
-          ?.getAttribute('aria-pressed') === 'true'
       const result = editor.applyDocumentOperations({
         snapshot,
         undefinedReferences: 'refuse',
         batch: {
           version: 1,
-          mode: trackChanges ? 'tracked-changes' : 'direct',
+          mode: editingMode === 'suggesting' ? 'tracked-changes' : 'direct',
           operations: [
             {
               id: `${Date.now()}`,
@@ -407,14 +426,14 @@ export function App() {
     } catch (cause) {
       setError(message(cause))
     }
-  }, [selectedBlockId, text])
+  }, [editingMode, selectedBlockId, text])
 
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
       if (!(event.target instanceof Element)) {
         return
       }
-      const button = event.target.closest('button, [role="menuitem"]')
+      const button = event.target.closest('.docx-text-context-menu-item, [role="menuitem"]')
       if (!(button instanceof HTMLElement)) {
         return
       }
@@ -449,6 +468,7 @@ export function App() {
     }
     clearCommitTimer()
     const sequence = changeSeqRef.current
+    const generation = documentGenerationRef.current
     const task = (async () => {
       setSaveState('saving')
       setConflict(null)
@@ -457,14 +477,23 @@ export function App() {
       if (!docx || docx.byteLength === 0) {
         throw new Error('编辑器尚未载入文档，无法保存')
       }
+      if (generation !== documentGenerationRef.current) {
+        return
+      }
       checkPackage(docx)
       let output = docx
       if (formatRef.current === 'doc') {
         output = await convertDocument('docx-to-doc', docx, setProgress)
       }
+      if (generation !== documentGenerationRef.current) {
+        return
+      }
       bundle.session.change(output)
       await bundle.session.flush()
-      const entries = collectEntries(docx)
+      if (generation !== documentGenerationRef.current) {
+        return
+      }
+      const entries = baselinePackage(docx)
       setEntryBaseline(entries)
       entryBaselineRef.current = entries
       if (formatRef.current === 'doc') {
@@ -569,7 +598,12 @@ export function App() {
       setFontSizeDraft('')
       return
     }
-    let family = fontFamilyName(Reflect.get(format, 'fontFamily'))
+    const view = editorRef.current?.getEditorRef()?.getActiveView()
+    const selectedText = view && !view.state.selection.empty
+      ? view.state.doc.textBetween(view.state.selection.from, view.state.selection.to, ' ')
+      : ''
+    const preferEastAsia = /[\u3400-\u9fff]/.test(selectedText)
+    let family = fontFamilyName(Reflect.get(format, 'fontFamily'), preferEastAsia)
     let halfPoints = Reflect.get(format, 'fontSize')
     if (typeof halfPoints !== 'number') {
       halfPoints = undefined
@@ -582,7 +616,7 @@ export function App() {
       if (styles) {
         const resolved = createStyleResolver(styles).resolveParagraphStyle(styleId)
         if (family === null) {
-          family = fontFamilyName(resolved.runFormatting?.fontFamily)
+          family = fontFamilyName(resolved.runFormatting?.fontFamily, preferEastAsia)
         }
         if (halfPoints === undefined && typeof resolved.runFormatting?.fontSize === 'number') {
           halfPoints = resolved.runFormatting.fontSize
@@ -605,12 +639,12 @@ export function App() {
     let attempts = 0
     let retry = 0
     const load = () => {
-      void loadFontCatalog().then((families) => {
+      void loadFontCatalog().then((catalog) => {
         if (!alive) {
           return
         }
-        setSystemFontFamilies(families)
-        if (families.length === 0 && attempts < 2) {
+        setSystemFontFamilies(catalog.families)
+        if (!catalog.complete && attempts < 2) {
           attempts += 1
           retry = window.setTimeout(load, 1000)
         }
@@ -790,6 +824,7 @@ export function App() {
   }, [clearCommitTimer])
 
   useEffect(() => {
+    documentGenerationRef.current += 1
     let alive = true
     void (async () => {
       try {
@@ -800,10 +835,10 @@ export function App() {
         bundleRef.current = bundle
         setReadOnly(bundle.readOnly)
         setBundleReady(true)
-        const legacy = isLegacyDoc(bundle.fileType)
-        setFormat(legacy ? 'doc' : 'docx')
-        formatRef.current = legacy ? 'doc' : 'docx'
-        if (legacy) {
+        const documentType = documentFormat(bundle.fileType)
+        setFormat(documentType)
+        formatRef.current = documentType
+        if (documentType === 'doc') {
           if (!settingsRef.current.legacyDoc) {
             throw new Error('旧版 .doc 兼容转换已在设置中关闭。')
           }
@@ -820,17 +855,17 @@ export function App() {
           }
           setOriginalDocBytes(bundle.firstBytes)
           originalDocBytesRef.current = bundle.firstBytes
-          setEntryBaseline(collectEntries(docx))
-          entryBaselineRef.current = collectEntries(docx)
+          setEntryBaseline(baselinePackage(docx))
+          entryBaselineRef.current = baselinePackage(docx)
           setDocumentBytes(docx)
         } else if (bundle.firstBytes.byteLength === 0) {
           const blank = await createBlankDocument(settingsRef.current.defaultDocumentFont)
-          setEntryBaseline(collectEntries(blank))
-          entryBaselineRef.current = collectEntries(blank)
+          setEntryBaseline(baselinePackage(blank))
+          entryBaselineRef.current = baselinePackage(blank)
           setDocumentBytes(blank)
         } else {
-          setEntryBaseline(collectEntries(bundle.firstBytes))
-          entryBaselineRef.current = collectEntries(bundle.firstBytes)
+          setEntryBaseline(baselinePackage(bundle.firstBytes))
+          entryBaselineRef.current = baselinePackage(bundle.firstBytes)
           setDocumentBytes(bundle.firstBytes)
         }
         setPhase('ready')
@@ -865,6 +900,7 @@ export function App() {
       readyRef.current = false
       editorReadyRef.current = false
       setEditorReady(false)
+      documentGenerationRef.current += 1
       changeSeqRef.current = 0
       selectionRef.current = null
       setOutlineOpen(false)
@@ -899,17 +935,17 @@ export function App() {
           const docx = await convertDocument('doc-to-docx', value, setProgress)
           setOriginalDocBytes(value)
           originalDocBytesRef.current = value
-          setEntryBaseline(collectEntries(docx))
-          entryBaselineRef.current = collectEntries(docx)
+          setEntryBaseline(baselinePackage(docx))
+          entryBaselineRef.current = baselinePackage(docx)
           setDocumentBytes(docx)
         } else if (value.byteLength === 0) {
           const blank = await createBlankDocument(settingsRef.current.defaultDocumentFont)
-          setEntryBaseline(collectEntries(blank))
-          entryBaselineRef.current = collectEntries(blank)
+          setEntryBaseline(baselinePackage(blank))
+          entryBaselineRef.current = baselinePackage(blank)
           setDocumentBytes(blank)
         } else {
-          setEntryBaseline(collectEntries(value))
-          entryBaselineRef.current = collectEntries(value)
+          setEntryBaseline(baselinePackage(value))
+          entryBaselineRef.current = baselinePackage(value)
           setDocumentBytes(value)
         }
         setPhase('ready')
@@ -958,14 +994,13 @@ export function App() {
         throw new Error('Orca 保存对话框不可用')
       }
       let output = bytes
-      let mime = documentMime('docx')
-      let name = copyName('docx')
-      if (formatRef.current === 'doc') {
+      let outputFormat = formatRef.current
+      if (outputFormat === 'doc') {
         setProgress({ phase: 'convert', done: 0, total: 1, label: '正在转换回 .doc' })
         output = await convertDocument('docx-to-doc', bytes, setProgress)
-        mime = documentMime('doc')
-        name = copyName('doc')
       }
+      const mime = documentMime(outputFormat)
+      const name = copyName(outputFormat)
       const saved = await orca.files.saveAs({
         suggestedName: name,
         mimeType: mime,
@@ -1013,6 +1048,8 @@ export function App() {
     [fail, setSetting]
   )
 
+  const closeSettings = useCallback(() => setSettingsOpen(false), [])
+
   const changeZoom = useCallback((delta: number) => {
     const editor = editorRef.current
     if (!editor) {
@@ -1038,6 +1075,7 @@ export function App() {
     const saved = selectionRef.current
     editor.focus()
     if (saved) {
+      selectionRef.current = null
       editor.setSelection(saved.from, saved.to)
     }
     return editor
@@ -1102,58 +1140,63 @@ export function App() {
     if (!editor) {
       return
     }
+    const liveSelection = editor.getState()?.selection
+    if (
+      selectedFontFamily === family &&
+      liveSelection &&
+      !liveSelection.empty
+    ) {
+      return
+    }
     const docxEditor = editorRef.current
-    const view = docxEditor?.getEditorRef()?.getActiveView()
-    const snapshot = view && docxEditor ? docxEditor.createAIEditSnapshot() : null
-    const selection = view?.state.selection
-    if (editor && snapshot && selection && !selection.empty) {
-      type CanonicalOperation = Parameters<typeof editor.applyCanonicalOperations>[0][number]
-      const operations: CanonicalOperation[] = []
-      for (const block of snapshot.blocks) {
-        const anchor = snapshot.anchors[block.id]
-        if (!anchor) {
-          continue
-        }
-        const contentFrom = anchor.from + 1
-        const contentTo = anchor.to - 1
-        if (selection.to <= contentFrom || selection.from >= contentTo) {
-          continue
-        }
-        const start = Math.max(selection.from, contentFrom)
-        const end = Math.min(selection.to, contentTo)
-        if (end <= start) {
-          continue
-        }
-        const startOffset = Math.max(0, Math.min(block.text.length, start - contentFrom))
-        const endOffset = Math.max(startOffset, Math.min(block.text.length, end - contentFrom))
-        operations.push({
-          type: 'setRunProps',
-          from: { story: 'main', blockId: block.id, offset: startOffset },
-          to: { story: 'main', blockId: block.id, offset: endOffset },
-          patch: {
-            fontFamily: {
-              ascii: family,
-              hAnsi: family,
-              eastAsia: family,
-              cs: family
-            }
-          }
-        })
-      }
-      if (operations.length > 0) {
-        if (editor.applyCanonicalOperations(operations)) {
+    const activeView = docxEditor?.getEditorRef()?.getActiveView()
+    const bodyView = docxEditor?.getEditorRef()?.getView()
+    const selection = activeView?.state.selection
+    const snapshot = activeView === bodyView && docxEditor
+      ? docxEditor.createAIEditSnapshot()
+      : null
+    let partial = false
+    if (activeView && snapshot && selection && !selection.empty) {
+      const result = buildFontOperations(
+        activeView,
+        snapshot,
+        family,
+        editingMode === 'suggesting',
+        settingsRef.current.reviewAuthor
+      )
+      partial = result.unsupportedBlock || result.unsupportedBoundary
+      if (result.operations.length > 0) {
+        const applied = editor.applyCanonicalOperations(result.operations)
+        if (applied) {
           markChangedRef.current()
           setSelectedFontFamily(family)
           void ensureFontFamily(family)
+          if (partial) {
+            notify(text.fontApplyPartial)
+          }
+          return
         }
-        return
+        if (selectedFontFamily !== family) {
+          partial = true
+        }
       }
     }
-    editor.executeCommand(setFontFamily(family))
-    markChangedRef.current()
+    const applied = editor.executeCommand(setFontFamily(family))
+    if (!applied) {
+      if (selectedFontFamily !== family) {
+        notify(text.fontApplyFailed)
+      }
+      return
+    }
+    if (selection && !selection.empty) {
+      markChangedRef.current()
+    }
     setSelectedFontFamily(family)
     void ensureFontFamily(family)
-  }, [ensureFontFamily, restoreSelection])
+    if (partial || !snapshot) {
+      notify(text.fontApplyPartial)
+    }
+  }, [editingMode, ensureFontFamily, notify, restoreSelection, selectedFontFamily, text.fontApplyFailed, text.fontApplyPartial])
 
   const applyFontSize = useCallback((size: number) => {
     if (!Number.isFinite(size) || size <= 0) {
@@ -1164,11 +1207,26 @@ export function App() {
     if (!editor) {
       return
     }
-    editor.executeCommand(setFontSize(points * 2))
-    markChangedRef.current()
+    const selection = editor.getState()?.selection
+    if (
+      selectedFontSize === points &&
+      selection &&
+      !selection.empty
+    ) {
+      return
+    }
+    if (!editor.executeCommand(setFontSize(points * 2))) {
+      if (selectedFontSize !== points) {
+        notify(text.fontApplyFailed)
+      }
+      return
+    }
+    if (selection && !selection.empty) {
+      markChangedRef.current()
+    }
     setSelectedFontSize(points)
     setFontSizeDraft(String(points))
-  }, [restoreSelection])
+  }, [notify, restoreSelection, selectedFontSize, text.fontApplyFailed])
 
   useEffect(() => {
     if (selectedFontSize !== null) {
@@ -1192,7 +1250,7 @@ export function App() {
       families.add(selectedFontFamily)
     }
     return [...families]
-  }, [documentFamilies, selectedFontFamily, settings.defaultDocumentFont])
+  }, [documentFamilies, selectedFontFamily, settings.defaultDocumentFont, systemFontFamilies])
 
   const showCoexist =
     coexist?.checked === true && coexist.conflict && !coexistDismissed
@@ -1314,11 +1372,11 @@ export function App() {
                 className="word-fontbar"
                 role="toolbar"
                 aria-label={text.font}
-                onPointerDown={rememberSelection}
               >
                 <select
                   className="word-fontbar__family"
                   aria-label={text.font}
+                  onPointerDown={rememberSelection}
                   value={selectedFontFamily ?? ''}
                   onChange={(event) => {
                     if (event.target.value) {
@@ -1339,6 +1397,7 @@ export function App() {
                   className="word-fontbar__size"
                   aria-label={text.fontSize}
                   type="number"
+                  onPointerDown={rememberSelection}
                   min={1}
                   max={400}
                   step={0.5}
@@ -1386,6 +1445,7 @@ export function App() {
                   className="word-fontbar__icon"
                   title={text.settings}
                   aria-label={text.settings}
+                  onPointerDown={(event) => event.currentTarget.focus()}
                   onClick={() => setSettingsOpen((open) => !open)}
                 >
                   <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
@@ -1406,6 +1466,12 @@ export function App() {
               className="word-folio"
               documentBuffer={documentBytes}
               author={settings.reviewAuthor}
+              mode={readOnly ? 'viewing' : editingMode}
+              onModeChange={(mode) => {
+                if (mode !== 'viewing') {
+                  setEditingMode(mode)
+                }
+              }}
               colorMode={colorMode}
               locale={settings.language}
               readOnly={readOnly}
@@ -1422,7 +1488,7 @@ export function App() {
               onCommentsChange={handleCommentsChange}
               onSelectionChange={handleSelectionChange}
               onError={handleEditorError}
-              onReadonlyEditAttempt={() => notify('此文件为只读，无法编辑。')}
+              onReadonlyEditAttempt={() => notify(text.readOnlyBanner)}
               style={{ height: '100%' }}
             />
           </div>
@@ -1432,7 +1498,7 @@ export function App() {
           <ViewSettings
             settings={settings}
             onChange={changeSetting}
-            onClose={() => setSettingsOpen(false)}
+            onClose={closeSettings}
           />
         ) : null}
 

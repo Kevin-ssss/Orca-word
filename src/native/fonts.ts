@@ -75,7 +75,6 @@ interface FaceMeta {
   faceIndex: number
   mtimeMs: number
   size: number
-  gzipSize: number
 }
 
 interface FaceChunk {
@@ -105,21 +104,27 @@ const CJK_FACES: readonly Omit<FaceRequest, 'family'>[] = [
   { weight: 700, style: 'normal' }
 ]
 
-let catalogPromise: Promise<string[]> | null = null
+export interface FontCatalog {
+  families: string[]
+  complete: boolean
+}
 
-async function fontCatalog(): Promise<string[]> {
+let catalogPromise: Promise<FontCatalog> | null = null
+
+async function fontCatalog(): Promise<FontCatalog> {
   if (!catalogPromise) {
-    catalogPromise = workerRequest<{ families: string[] }>('fonts.list')
+    catalogPromise = workerRequest<{ families: string[]; complete?: boolean }>('fonts.list')
       .then((value) => {
         const families = Array.isArray(value?.families) ? value.families : []
-        if (families.length === 0) {
+        const complete = value?.complete !== false && families.length > 0
+        if (!complete) {
           catalogPromise = null
         }
-        return families
+        return { families, complete }
       })
       .catch(() => {
         catalogPromise = null
-        return []
+        return { families: [], complete: false }
       })
   }
   return catalogPromise
@@ -131,18 +136,11 @@ function faceKey(family: string, weight: number, style: string): string {
   return `${family.toLowerCase()}|${weight}|${style}`
 }
 
-async function downloadFace(
-  face: FaceRequest,
-  meta: FaceMeta,
-  signal: AbortSignal | undefined
-): Promise<Uint8Array> {
+async function downloadFace(face: FaceRequest): Promise<Uint8Array> {
   const chunks: Uint8Array[] = []
   let offset = 0
-  let total = meta.gzipSize
+  let total = 0
   while (true) {
-    if (signal?.aborted) {
-      throw new Error('字体加载已取消')
-    }
     const chunk = await workerRequest<FaceChunk>('fonts.chunk', {
       ...face,
       offset,
@@ -168,8 +166,8 @@ async function downloadFace(
     compressed.set(chunk, cursor)
     cursor += chunk.byteLength
   }
-  if (signal?.aborted) {
-    throw new Error('字体加载已取消')
+  if (cursor !== total) {
+    throw new Error('字体分块总长与声明不一致')
   }
   return gunzipSync(compressed)
 }
@@ -180,20 +178,23 @@ async function loadFace(
   budgetedFaces: Set<string>,
   signal: AbortSignal | undefined
 ): Promise<LoadedFace | null> {
+  if (signal?.aborted) {
+    throw new Error('字体加载已取消')
+  }
   const meta = await workerRequest<FaceMeta>('fonts.meta', face)
   const faceIdentity = meta.faceId ?? `${faceKey(face.family, face.weight, face.style)}|${meta.faceIndex}`
   const identity = `system-font|${faceIdentity}|${meta.mtimeMs}|${meta.size}`
-  const cached = await readCachedFace(identity)
-  if (cached) {
-    return { bytes: cached.bytes, faceIndex: cached.faceIndex, identity }
-  }
   const alreadyBudgeted = budgetedFaces.has(identity)
   if (!alreadyBudgeted && (meta.size > remainingBytes || meta.size > MAX_FACE_BYTES)) {
     return null
   }
+  const cached = await readCachedFace(identity)
+  if (cached) {
+    return { bytes: cached.bytes, faceIndex: cached.faceIndex, identity }
+  }
   let pending = inflightFaces.get(identity)
   if (!pending) {
-    pending = downloadFace(face, meta, signal).then((bytes) => {
+    pending = downloadFace(face).then((bytes) => {
       void writeCachedFace({
         key: identity,
         bytes,
@@ -211,6 +212,9 @@ async function loadFace(
     )
   }
   const bytes = await pending
+  if (signal?.aborted) {
+    throw new Error('字体加载已取消')
+  }
   return { bytes, faceIndex: meta.faceIndex, identity }
 }
 
@@ -267,7 +271,7 @@ function walkFonts(value: unknown, found: Set<string>, seen: WeakSet<object>): v
   }
 }
 
-export async function loadFontCatalog(): Promise<string[]> {
+export async function loadFontCatalog(): Promise<FontCatalog> {
   return fontCatalog()
 }
 
@@ -297,6 +301,66 @@ const emptySet = (): LoadedFontSet => ({
  * decompressed bytes, so reopening a document does not move the same font
  * twice.
  */
+
+function tableOffset(bytes: Uint8Array, offset: number): number {
+  return ((bytes[offset]! << 24) | (bytes[offset + 1]! << 16) | (bytes[offset + 2]! << 8) | bytes[offset + 3]!) >>> 0
+}
+
+/**
+ * FontFace cannot select a face inside a TTC collection. Extract the requested
+ * SFNT so 新宋体 (simsun.ttc face 1) does not silently render as SimSun.
+ */
+function standaloneFace(bytes: Uint8Array, faceIndex: number): Uint8Array {
+  if (bytes.byteLength < 12 || String.fromCharCode(...bytes.subarray(0, 4)) !== 'ttcf') {
+    return bytes
+  }
+  const count = tableOffset(bytes, 8)
+  if (count === 0 || faceIndex < 0 || faceIndex >= count || 12 + count * 4 > bytes.byteLength) {
+    return bytes
+  }
+  const faceOffset = tableOffset(bytes, 12 + faceIndex * 4)
+  if (faceOffset + 12 > bytes.byteLength) {
+    return bytes
+  }
+  const tables = (bytes[faceOffset + 4]! << 8) | bytes[faceOffset + 5]!
+  const directoryEnd = faceOffset + 12 + tables * 16
+  if (tables === 0 || directoryEnd > bytes.byteLength) {
+    return bytes
+  }
+  const header = bytes.subarray(faceOffset, faceOffset + 12)
+  let dataOffset = 12 + tables * 16
+  const records: { sourceOffset: number; length: number }[] = []
+  let total = dataOffset
+  for (let index = 0; index < tables; index += 1) {
+    const record = faceOffset + 12 + index * 16
+    if (record + 16 > bytes.byteLength) {
+      return bytes
+    }
+    const sourceOffset = tableOffset(bytes, record + 8)
+    const length = tableOffset(bytes, record + 12)
+    if (sourceOffset + length > bytes.byteLength) {
+      return bytes
+    }
+    records.push({ sourceOffset, length })
+    total += length
+    total = (total + 3) & ~3
+  }
+  const output = new Uint8Array(total)
+  output.set(header, 0)
+  let cursor = 12 + tables * 16
+  for (let index = 0; index < tables; index += 1) {
+    const record = faceOffset + 12 + index * 16
+    const destination = 12 + index * 16
+    output.set(bytes.subarray(record, record + 16), destination)
+    const recordView = new DataView(output.buffer, output.byteOffset + destination + 8, 4)
+    recordView.setUint32(0, cursor)
+    output.set(bytes.subarray(records[index]!.sourceOffset, records[index]!.sourceOffset + records[index]!.length), cursor)
+    cursor += records[index]!.length
+    cursor = Math.min(total, (cursor + 3) & ~3)
+  }
+  return output
+}
+
 export async function loadFolioFonts(
   requested: readonly string[],
   settings: WordSettings,
@@ -319,8 +383,8 @@ export async function loadFolioFonts(
   }
 
   const catalog = await fontCatalog()
-  const supported = catalog.length > 0
-    ? new Set(catalog.map((family) => family.toLowerCase()))
+  const supported = catalog.complete && catalog.families.length > 0
+    ? new Set(catalog.families.map((family) => family.toLowerCase()))
     : null
   const usable = supported
     ? families.filter((family) =>
@@ -350,9 +414,10 @@ export async function loadFolioFonts(
         failures.push(`${face.family} ${face.weight} ${face.style} 超出字体字节预算`)
         continue
       }
-      const faceBytes = result.bytes.buffer.slice(
-        result.bytes.byteOffset,
-        result.bytes.byteOffset + result.bytes.byteLength
+      const standalone = standaloneFace(result.bytes, result.faceIndex)
+      const faceBytes = standalone.buffer.slice(
+        standalone.byteOffset,
+        standalone.byteOffset + standalone.byteLength
       ) as ArrayBuffer
       const fontFace = new FontFace(face.family, faceBytes, {
         weight: String(face.weight),

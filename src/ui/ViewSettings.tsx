@@ -13,12 +13,18 @@ export function ViewSettings({ settings, onChange, onClose }: ViewSettingsProps)
   const text = UI_TEXT[settings.language]
 
   useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    panelRef.current?.focus({ preventScroll: true })
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target instanceof Element ? event.target : null
       if (!target || panelRef.current?.contains(target)) {
         return
       }
-      if (target.closest('button')?.textContent?.trim() === text.view) {
+      const trigger = target.closest('button')
+      if (
+        trigger?.textContent?.trim() === text.view ||
+        trigger?.getAttribute('aria-label') === text.settings
+      ) {
         return
       }
       onClose()
@@ -34,8 +40,11 @@ export function ViewSettings({ settings, onChange, onClose }: ViewSettingsProps)
     return () => {
       document.removeEventListener('pointerdown', onPointerDown, true)
       document.removeEventListener('keydown', onKeyDown)
+      if (opener?.isConnected) {
+        opener.focus({ preventScroll: true })
+      }
     }
-  }, [onClose, text.view])
+  }, [onClose, text.settings, text.view])
 
   return (
     <div
@@ -44,6 +53,7 @@ export function ViewSettings({ settings, onChange, onClose }: ViewSettingsProps)
       className="word-settings"
       role="dialog"
       aria-labelledby="word-view-settings-title"
+      tabIndex={-1}
     >
       <div className="word-settings__head">
         <span className="word-settings__title" id="word-view-settings-title">

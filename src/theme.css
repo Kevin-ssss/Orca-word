@@ -210,7 +210,7 @@ body {
 /* At narrow desktop widths Folio puts its font group in the overflow menu.
    Keep the two primary font controls in a compact quick-access row instead. */
 .word-fontbar {
-  display: none;
+  display: flex;
   box-sizing: border-box;
   min-height: 36px;
   flex: 0 0 auto;
@@ -275,14 +275,9 @@ body {
   outline-offset: -2px;
 }
 
-@media (max-width: 1399px) {
-  .word-fontbar {
-    display: flex;
-  }
-
-  .word-shell [data-folio-toolbar="true"] [role="group"][aria-label="字体"] {
-    display: none !important;
-  }
+.word-shell [data-folio-toolbar="true"] [role="group"][aria-label="字体"],
+.word-shell [data-folio-toolbar="true"] [role="group"][aria-label="Font"] {
+  display: none !important;
 }
 
 .word-folio.folio-root {
@@ -393,11 +388,11 @@ body {
   width: 104px !important;
 }
 
-.word-shell [data-folio-toolbar="true"] [aria-label="切换修订"] {
+.word-shell [data-folio-toolbar="true"] :is([aria-label="切换修订"], [aria-label="Toggle Track Changes"]) {
   min-width: 92px !important;
 }
 
-.word-shell [data-folio-toolbar="true"] [aria-label="切换修订"] + button {
+.word-shell [data-folio-toolbar="true"] :is([aria-label="切换修订"], [aria-label="Toggle Track Changes"]) + button {
   width: 112px !important;
 }
 
@@ -414,26 +409,26 @@ body {
 /* The author filter is also available from the comments pane. Keep the
    toolbar action, but render it at icon width so the font/size group stays
    on the ribbon. */
-.word-shell [data-folio-toolbar="true"] button[aria-label="批注"][aria-haspopup="menu"] {
+.word-shell [data-folio-toolbar="true"] :is(button[aria-label="批注"], button[aria-label="Comments"])[aria-haspopup="menu"] {
   width: 32px !important;
   min-width: 32px !important;
   justify-content: center;
   padding-inline: 0 !important;
 }
 
-.word-shell [data-folio-toolbar="true"] button[aria-label="批注"][aria-haspopup="menu"] > span {
+.word-shell [data-folio-toolbar="true"] :is(button[aria-label="批注"], button[aria-label="Comments"])[aria-haspopup="menu"] > span {
   display: none;
 }
 
-.word-shell [data-folio-toolbar="true"] [role="group"][aria-label="字体"] button[role="combobox"] {
+.word-shell [data-folio-toolbar="true"] :is([role="group"][aria-label="字体"], [role="group"][aria-label="Font"]) button[role="combobox"] {
   width: 88px !important;
 }
 
-.word-shell [data-folio-toolbar="true"] [aria-label="字号"] {
+.word-shell [data-folio-toolbar="true"] :is([aria-label="字号"], [aria-label="Font size"]) {
   width: 42px !important;
 }
 
-.word-shell [data-folio-toolbar="true"] [aria-label="字号"] .folio-default-select-value:empty::after {
+.word-shell [data-folio-toolbar="true"] :is([aria-label="字号"], [aria-label="Font size"]) .folio-default-select-value:empty::after {
   content: var(--word-selection-font-size, "");
   color: var(--word-ribbon-fg);
   font-variant-numeric: tabular-nums;

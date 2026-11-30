@@ -67,7 +67,9 @@ const zhCN = {
   insertRowBelow: '在下方插入行',
   deleteColumn: '删除列',
   deleteRow: '删除行',
-  tableProperties: '表格属性'
+  tableProperties: '表格属性',
+  fontApplyFailed: '无法应用字体，请重新选择文字后再试。',
+  fontApplyPartial: '该选区包含无法完整格式化的内容，字体已尽可能应用。'
 }
 
 const en: typeof zhCN = {
@@ -137,7 +139,9 @@ const en: typeof zhCN = {
   insertRowBelow: 'Insert row below',
   deleteColumn: 'Delete column',
   deleteRow: 'Delete row',
-  tableProperties: 'Table properties'
+  tableProperties: 'Table properties',
+  fontApplyFailed: 'Could not apply the font. Select the text again and retry.',
+  fontApplyPartial: 'The selection contains content that cannot be fully formatted; the font was applied where possible.'
 }
 
 export const UI_TEXT: Record<Language, typeof zhCN> = {

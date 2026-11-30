@@ -1,9 +1,10 @@
 import type { FontStatus, Language } from '../native/types'
+import type { DocumentFormat } from '../native/docx'
 import { UI_TEXT } from './i18n'
 
 interface StatusBarProps {
   language: Language
-  format: 'docx' | 'doc'
+  format: DocumentFormat
   readOnly: boolean
   dirty: boolean
   saveState: 'saved' | 'saving' | 'error'
