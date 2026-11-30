@@ -2,7 +2,6 @@ export type Language = 'zh-CN' | 'en'
 export type ThemeSetting = 'auto' | 'light' | 'dark'
 export type PaperMode = 'document' | 'warm' | 'dark'
 export type Density = 'comfortable' | 'compact'
-export type FontLoadMode = 'auto' | 'always' | 'never'
 export type ColorMode = 'light' | 'dark'
 
 export interface WordSettings {
@@ -13,7 +12,6 @@ export interface WordSettings {
   zoom: number
   defaultDocumentFont: string
   reviewAuthor: string
-  loadSystemFontBytes: FontLoadMode
   fontByteLimitMB: number
   libreOfficePath: string
   legacyDoc: boolean
@@ -27,7 +25,6 @@ export const DEFAULT_SETTINGS: WordSettings = {
   zoom: 100,
   defaultDocumentFont: '等线',
   reviewAuthor: 'Kevin-ssss',
-  loadSystemFontBytes: 'auto',
   fontByteLimitMB: 48,
   libreOfficePath: '',
   legacyDoc: true

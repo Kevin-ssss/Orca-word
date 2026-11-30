@@ -30,12 +30,6 @@ function normalize(raw: Record<string, unknown>): WordSettings {
       typeof raw.reviewAuthor === 'string' && raw.reviewAuthor.trim().length > 0
         ? raw.reviewAuthor.trim().slice(0, 80)
         : DEFAULT_SETTINGS.reviewAuthor,
-    loadSystemFontBytes:
-      raw.loadSystemFontBytes === 'auto' ||
-      raw.loadSystemFontBytes === 'always' ||
-      raw.loadSystemFontBytes === 'never'
-        ? raw.loadSystemFontBytes
-        : DEFAULT_SETTINGS.loadSystemFontBytes,
     fontByteLimitMB: number(raw.fontByteLimitMB, DEFAULT_SETTINGS.fontByteLimitMB, 8, 128),
     libreOfficePath:
       typeof raw.libreOfficePath === 'string' ? raw.libreOfficePath : '',

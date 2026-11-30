@@ -214,8 +214,8 @@ async function loadFace(
   return { bytes, faceIndex: meta.faceIndex, identity }
 }
 
-function facesFor(family: string, allFaces: boolean): FaceRequest[] {
-  const faces = allFaces || !CJK_FAMILY.test(family) ? SANS_FACES : CJK_FACES
+function facesFor(family: string): FaceRequest[] {
+  const faces = CJK_FAMILY.test(family) ? CJK_FACES : SANS_FACES
   return faces.map((face) => ({ ...face, family }))
 }
 
@@ -301,27 +301,19 @@ export async function loadFolioFonts(
   requested: readonly string[],
   settings: WordSettings,
   onStatus: (status: FontStatus) => void,
-  signal?: AbortSignal,
-  force = false
+  signal?: AbortSignal
 ): Promise<LoadedFontSet> {
   const families = [...new Set(
     requested
       .map((family) => family.trim())
       .filter((family) => family.length > 0 && family.length <= 256)
   )]
-  if (families.length === 0 || (!force && settings.loadSystemFontBytes !== 'always')) {
+  if (families.length === 0) {
     onStatus({
       state: 'ready',
       loaded: 0,
       total: 0,
-      message:
-        settings.language === 'en'
-          ? settings.loadSystemFontBytes === 'never'
-            ? 'Font bytes disabled'
-            : 'Local fonts'
-          : settings.loadSystemFontBytes === 'never'
-            ? '不加载字体字节'
-            : '本机字体'
+      message: settings.language === 'en' ? 'Local fonts' : '本机字体'
     })
     return { ...emptySet(), families }
   }
@@ -335,9 +327,7 @@ export async function loadFolioFonts(
         familyAliases(family).some((alias) => supported.has(alias.toLowerCase()))
       )
     : families
-  const requests = usable.flatMap((family) =>
-    facesFor(family, settings.loadSystemFontBytes === 'always')
-  )
+  const requests = usable.flatMap((family) => facesFor(family))
   if (requests.length === 0) {
     onStatus({ state: 'ready', loaded: 0, total: 0 })
     return { ...emptySet(), families: usable }

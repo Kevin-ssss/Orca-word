@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "word",
   "name": "Orca Word",
-  "version": "3.0.8",
+  "version": "3.0.9",
   "description": "在 Orca 原生编辑器标签页里使用单一 Folio 界面编辑、批注和修订 Word 文档；.doc 由本机 LibreOffice 兼容转换，支持 PDF 导出。",
   "engines": { "orca": ">=1.4.248" },
   "execution": "trusted-worker",
@@ -88,15 +88,6 @@
         "type": "string",
         "maxLength": 80,
         "default": "Kevin-ssss"
-      },
-      {
-        "key": "loadSystemFontBytes",
-        "title": "字体加载",
-        "description": "本机字体排版通常最接近 Word；只有需要校验分页差异时才加载系统字体字节。",
-        "type": "string",
-        "enum": ["auto", "always", "never"],
-        "enumLabels": ["本机字体", "加载字体字节", "不加载"],
-        "default": "auto"
       },
       {
         "key": "fontByteLimitMB",

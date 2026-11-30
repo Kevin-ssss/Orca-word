@@ -121,20 +121,6 @@ export function ViewSettings({ settings, onChange, onClose }: ViewSettingsProps)
       </label>
 
       <label className="word-settings__row">
-        <span>{text.fontLoading}</span>
-        <select
-          value={settings.loadSystemFontBytes}
-          onChange={(event) =>
-            onChange('loadSystemFontBytes', event.target.value as WordSettings['loadSystemFontBytes'])
-          }
-        >
-          <option value="auto">{text.localFonts}</option>
-          <option value="always">{text.loadFontBytes}</option>
-          <option value="never">{text.noFontBytes}</option>
-        </select>
-      </label>
-
-      <label className="word-settings__row">
         <span>{text.defaultFont}</span>
         <input
           type="text"
