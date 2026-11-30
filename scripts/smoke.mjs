@@ -64,13 +64,15 @@ try {
   assert.equal(support.available, true, 'LibreOffice 必须可用')
   pass('LibreOffice 可用', support.path)
 
-  const { families } = await fonts.list()
+  const { families, complete } = await fonts.list()
+  assert.equal(complete, true, '字体目录应完整')
   assert.ok(families.length > 20, `字体族数量 ${families.length}`)
   assert.ok(families.includes('等线'), '字体目录包含等线')
   pass('字体目录', `${families.length} 个家族`)
 
   const meta = await fonts.meta({ family: 'Calibri', weight: 400, style: 'normal' })
   assert.ok(meta.size > 100_000, 'Calibri 字面大小')
+  assert.equal('gzipSize' in meta, false, 'meta 不应压缩字体')
   const chunks = []
   let offset = 0
   let total = 0

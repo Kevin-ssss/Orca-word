@@ -12,13 +12,13 @@ Legacy `.doc` files and PDF export use a locally installed LibreOffice. File
 I/O goes through Orca's document session; the plugin does not start a local
 HTTP server.
 
-**Version 3.0.9. Windows is the stable platform; macOS/Linux are experimental.**
+**Version 3.1.0. Windows is the stable platform; macOS/Linux are experimental.**
 
 ## Install
 
 ### Install a release
 
-1. Download `orca-word-3.0.9.zip` from [Releases](https://github.com/Kevin-ssss/Orca-word/releases).
+1. Download `orca-word-3.1.0.zip` from [Releases](https://github.com/Kevin-ssss/Orca-word/releases).
 2. Extract it to a normal folder. The folder must contain `orca-plugin.json`
    directly.
 3. Open Orca → **Settings → Plugins** and enable **Plugin system**.
@@ -59,8 +59,8 @@ limit and symbolic links are rejected. `dist-plugin/` is the clean export.
   `w:del`.
 - Author name for comments and revisions is configurable.
 - Light, dark and follow-Orca themes, with document, warm or dark paper.
-- A compact font row above the ribbon keeps family and size visible in narrow
-  windows; wide windows use Folio's native font controls.
+- A persistent font row above the ribbon keeps family, size, outline, language
+  and settings visible at every window width.
 - Status bar with page, save state, font state, zoom stepper and PDF export.
 - Local fonts are always fetched in chunks, cached in IndexedDB and registered
   as in-memory `FontFace` objects; no blob: font source is used.
@@ -128,7 +128,7 @@ pnpm typecheck
 pnpm smoke           # Windows + LibreOffice worker smoke test
 orca plugin test .   # document-session integration test
 pnpm run pack
-pnpm run archive     # release/orca-word-3.0.9.zip
+pnpm run archive     # release/orca-word-3.1.0.zip
 ```
 
 CI runs typecheck, build, pack and archive on Linux. `types/` is a checked-in
@@ -137,10 +137,13 @@ snapshot of the Orca plugin API, so CI does not require the desktop app.
 ## Known limitations
 
 - `.doc` depends on LibreOffice; complex layout may differ after conversion.
+- `.docm` macros survive only if the saved package still contains
+  `vbaProject.bin`; saving is blocked when that part would be lost. `.dotx` keeps
+  the template package; keep a copy for the first save.
 - macOS/Linux system-font discovery is not implemented yet.
 - The isolated frame requires the documented hidden IME focus handoff.
-- Optional system-font byte loading can take several seconds for large CJK
-  families on first use; local-font mode does not wait for those bytes.
+- System-font byte loading can take several seconds for large CJK families on
+  first use; later loads come from the IndexedDB cache.
 - Complex OOXML features such as some text boxes, SmartArt and field code may
   be simplified; keep a copy before saving critical documents.
 - Narrow windows move secondary formatting and revision actions into the

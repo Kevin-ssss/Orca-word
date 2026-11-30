@@ -35,26 +35,63 @@ const CHINESE_LABELS = Object.fromEntries(
 export function useFolioAttributeText(language: Language) {
   useEffect(() => {
     const labels = language === 'zh-CN' ? ENGLISH_LABELS : CHINESE_LABELS
+    const pending = new Set<Element>()
     let frame = 0
-    const apply = () => {
-      frame = 0
-      for (const element of document.querySelectorAll<HTMLElement>('[title], [aria-label]')) {
-        for (const attribute of ['title', 'aria-label'] as const) {
-          const value = element.getAttribute(attribute)
-          const translated = value ? labels[value] : undefined
-          if (translated) {
-            element.setAttribute(attribute, translated)
-          }
+
+    const translate = (element: Element) => {
+      if (!(element instanceof HTMLElement)) {
+        return
+      }
+      for (const attribute of ['title', 'aria-label'] as const) {
+        const value = element.getAttribute(attribute)
+        const translated = value ? labels[value] : undefined
+        if (translated) {
+          element.setAttribute(attribute, translated)
         }
       }
     }
+
+    const collect = (root: Element) => {
+      pending.add(root)
+      for (const element of root.querySelectorAll('[title], [aria-label]')) {
+        pending.add(element)
+      }
+    }
+
+    const apply = () => {
+      frame = 0
+      for (const element of pending) {
+        if (element.isConnected) {
+          translate(element)
+        }
+      }
+      pending.clear()
+    }
+
     const schedule = () => {
       if (frame === 0) {
         frame = requestAnimationFrame(apply)
       }
     }
-    apply()
-    const observer = new MutationObserver(schedule)
+
+    for (const element of document.querySelectorAll('[title], [aria-label]')) {
+      translate(element)
+    }
+    const observer = new MutationObserver((records) => {
+      for (const record of records) {
+        if (record.type === 'attributes' && record.target instanceof Element) {
+          pending.add(record.target)
+        }
+        for (const node of record.addedNodes) {
+          if (node instanceof Element) {
+            collect(node)
+          }
+        }
+      }
+      if (pending.size > 0) {
+        schedule()
+      }
+    })
     observer.observe(document.body, {
       subtree: true,
       childList: true,
@@ -66,6 +103,7 @@ export function useFolioAttributeText(language: Language) {
       if (frame !== 0) {
         cancelAnimationFrame(frame)
       }
+      pending.clear()
     }
   }, [language])
 }

@@ -13,7 +13,7 @@ const PROGRESS_INTERVAL_MS = 100
 type Request = (
   name: string,
   input?: unknown,
-  options?: { timeoutMs?: number }
+  options?: { timeoutMs?: number; signal?: AbortSignal }
 ) => Promise<unknown>
 
 function request(): Request {
@@ -78,16 +78,23 @@ async function release(transferId: string): Promise<void> {
 export async function convertDocument(
   direction: ConversionDirection,
   bytes: Uint8Array,
-  onProgress?: (progress: TransferProgress) => void
+  onProgress?: (progress: TransferProgress) => void,
+  signal?: AbortSignal
 ): Promise<Uint8Array> {
   if (bytes.byteLength === 0) {
     throw new Error('空文档不能转换')
   }
-  const call = request()
+  const bridge = request()
+  const call = (name: string, input?: unknown, options?: { timeoutMs?: number }) =>
+    bridge(name, input, { ...options, signal })
   const begin = (await call('doc.begin', {
     direction,
     size: bytes.byteLength
   })) as { uploadId: string }
+  const cancelWorker = () => {
+    void bridge('doc.cancel', { transferId: begin.uploadId }).catch(() => {})
+  }
+  signal?.addEventListener('abort', cancelWorker, { once: true })
   let downloadId: string | null = null
   let lastProgressAt = Number.NEGATIVE_INFINITY
   const reportProgress = (next: TransferProgress) => {
@@ -101,6 +108,9 @@ export async function convertDocument(
   try {
     onProgress?.({ phase: 'upload', done: 0, total: bytes.byteLength, label: '上传文档' })
     for (let offset = 0; offset < bytes.byteLength; offset += UPLOAD_CHUNK) {
+      if (signal?.aborted) {
+        throw new Error('转换已取消')
+      }
       const end = Math.min(bytes.byteLength, offset + UPLOAD_CHUNK)
       await call('doc.write', {
         uploadId: begin.uploadId,
@@ -142,8 +152,12 @@ export async function convertDocument(
         break
       }
     }
+    if (offset !== result.size) {
+      throw new Error(`转换结果不完整：期望 ${result.size} 字节，收到 ${offset} 字节`)
+    }
     return output
   } finally {
+    signal?.removeEventListener('abort', cancelWorker)
     if (downloadId) {
       await release(downloadId)
     }

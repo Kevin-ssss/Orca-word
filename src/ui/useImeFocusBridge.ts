@@ -48,6 +48,12 @@ export function useImeFocusBridge(editorRef: RefObject<DocxEditorRef | null>) {
         prime()
       }
     }
+    const onFocusIn = (event: FocusEvent) => {
+      const target = event.target instanceof Element ? event.target : null
+      if (target?.closest(EDITOR_SURFACE)) {
+        prime()
+      }
+    }
     const reset = () => {
       primedRef.current = false
     }
@@ -58,10 +64,12 @@ export function useImeFocusBridge(editorRef: RefObject<DocxEditorRef | null>) {
     }
 
     window.addEventListener('pointerdown', onPointerDown, true)
+    window.addEventListener('focusin', onFocusIn, true)
     window.addEventListener('blur', reset)
     document.addEventListener('visibilitychange', onVisibilityChange)
     return () => {
       window.removeEventListener('pointerdown', onPointerDown, true)
+      window.removeEventListener('focusin', onFocusIn, true)
       window.removeEventListener('blur', reset)
       document.removeEventListener('visibilitychange', onVisibilityChange)
       if (frameRef.current !== null) {
